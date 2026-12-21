@@ -1,0 +1,343 @@
+.rally .bar {
+  height: 74px;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+.hamb,
+.signin {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.hamb {
+  width: 40px;
+}
+.hamb:hover,
+.signin:hover {
+  color: #d94200;
+}
+.rally .temp {
+  color: #bc430d;
+}
+.rally .drawer button,
+.square button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-align: left;
+  font-weight: 700;
+}
+.rally dialog:has(.drawer) {
+  margin: 0;
+  width: min(350px, 90vw);
+  max-height: 100dvh;
+  height: 100dvh;
+  border-radius: 0;
+}
+.drawer button {
+  width: 100%;
+  padding: 17px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+}
+.drawer button svg:last-child,
+.square button svg:last-child {
+  margin-left: auto;
+  color: #858993;
+}
+.drawer button:hover,
+.square button:hover,
+.why {
+  color: #b64412;
+}
+.square {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 22px 0 60px;
+}
+.square button {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 22px 26px;
+  border-radius: 16px;
+  font-size: 19px;
+}
+.square button svg:first-child {
+  color: #ee5b19;
+  width: 28px;
+  height: 28px;
+}
+.square small {
+  display: block;
+  font-weight: 500;
+  color: #646b79;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.linkbox .tools button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.linkbox {
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.rally .editor button.notice[aria-pressed="true"] {
+  background: #fff2e8;
+  color: #b53e05;
+}
+.rally .editor button.notice strong {
+  flex: none;
+}
+.rally .editor .notice span strong {
+  white-space: normal;
+}
+.rally .editor .notice {
+  overflow-wrap: anywhere;
+}
+.wick {
+  display: inline-flex;
+  align-items: end;
+  color: #df5013;
+}
+.wick.lit {
+  transform-origin: bottom;
+  animation: flicker 1.5s ease-in-out 3;
+}
+.why {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.rally .people {
+  flex-wrap: wrap;
+}
+.rally .editor [role="alert"] {
+  color: #b52521;
+}
+.rally .editor .notice:disabled {
+  cursor: default;
+}
+.rally .editor .notice[aria-pressed]:disabled {
+  opacity: 0.8;
+}
+@keyframes flicker {
+  50% {
+    transform: scaleY(0.9) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wick.lit {
+    animation: none !important;
+  }
+}
+@media (max-width: 720px) {
+  .rally .bar {
+    height: 64px;
+    gap: 8px;
+  }
+  .rally .brand {
+    font-size: 19px;
+    gap: 3px;
+  }
+  .rally .brand img {
+    width: 26px;
+    height: 36px;
+  }
+  .hamb {
+    width: 30px;
+  }
+  .rally .bar .temp {
+    padding: 4px 9px;
+    min-height: 34px;
+  }
+  .square {
+    gap: 10px;
+    margin-top: 15px;
+  }
+  .square button {
+    padding: 16px;
+    gap: 9px;
+    font-size: 16px;
+  }
+  .square button svg:first-child {
+    width: 20px;
+    height: 20px;
+  }
+  .square small {
+    display: none;
+  }
+  .rally .bar .bell {
+    padding: 3px;
+  }
+  .rally .signin {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .rally .bar {
+    gap: 5px;
+  }
+  .rally .brand {
+    font-size: 17px;
+  }
+  .rally .bar .temp {
+    padding: 3px 5px;
+  }
+  .square button {
+    padding: 12px 8px;
+  }
+}
+.rally .wick svg {
+  width: auto;
+  height: auto;
+  color: inherit;
+}
+.rally dialog {
+  overscroll-behavior: contain;
+}
+.rally :focus-visible {
+  outline: 3px solid #1561a9;
+  outline-offset: 2px;
+}
+.rally .notice:enabled:hover {
+  background: #fff2e8;
+}
+.rally .notice > * {
+  min-width: 0;
+}
+.rally .inside :is(h2, p, button) {
+  overflow-wrap: anywhere;
+}
+.rally .editor .notice {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 54px;
+}
+.rally .inside .tools button {
+  min-height: 40px;
+}
+.rally .cats button {
+  flex: none;
+}
+.rally .tabs {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 12px;
+}
+.rally .tabs button {
+  min-width: max-content;
+}
+.rally .turn {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.turn small {
+  color: #ac3d0a;
+  margin-left: 4px;
+}
+.program details {
+  margin-top: 10px;
+}
+.rally .panel .program textarea {
+  height: 110px;
+}
+.rally .program button {
+  margin-top: 6px;
+}
+.rally .program p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .rally .tabs {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .rally .tabs button,
+  .rally .tabs button:last-child {
+    flex: 1 0 31%;
+    padding: 9px 2px;
+  }
+}
+.support .amounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.amounts button {
+  padding: 11px 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 650;
+}
+.amounts button[aria-pressed="true"] {
+  background: #fff2e9;
+  color: #ac3d0a;
+  border-color: #f36115;
+}
+.cost {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 16px;
+  background: #f6f7fa;
+  border-radius: 14px;
+  margin: 15px 0;
+  font-variant-numeric: tabular-nums;
+}
+.cost dd {
+  font-weight: 700;
+  text-align: right;
+}
+.cost dd:last-child {
+  color: #ba440c;
+}
+.support .block,
+.rally .editor .block {
+  overflow-wrap: anywhere;
+}
+.rally .support details {
+  padding: 12px 0;
+}
+.support .btn {
+  margin: 8px 0;
+}
+.rally .support #support-method {
+  min-width: 0;
+  overflow: auto;
+}
+.rally .art {
+  background: #fff2e8;
+  min-height: 118px;
+  max-height: 166px;
+}
+.candle-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 36px 12% 16px;
+  gap: 4px;
+}
+.candle-row svg {
+  min-width: 0;
+  height: 100%;
+  max-height: 82px;
+}
+.candle-row svg:nth-child(even) {
+  height: 80%;
+}
+.rally .program form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rally .program label,
+.rally .program .turn {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rally .program .turn label {
+  margin-top: 12px;
+}

@@ -13,3 +13,18 @@ CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY AUTOINCREMENT,party IN
 CREATE INDEX IF NOT EXISTS member_person ON members(person);
 
 CREATE INDEX IF NOT EXISTS reports_event ON reports(event,id);
+CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, person TEXT NOT NULL, login TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS bookmarks (person TEXT,event INTEGER,PRIMARY KEY(person,event));
+CREATE TABLE IF NOT EXISTS initiatives (id INTEGER PRIMARY KEY AUTOINCREMENT,owner TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,demand TEXT,deadline TEXT,parent INTEGER,created INTEGER);
+CREATE TABLE IF NOT EXISTS signatures (initiative INTEGER, person TEXT, PRIMARY KEY(initiative,person));
+CREATE TABLE IF NOT EXISTS shifts (event INTEGER, slot INTEGER, person TEXT, exclusive INTEGER,PRIMARY KEY(event,slot,person));
+CREATE UNIQUE INDEX IF NOT EXISTS one_at_time ON shifts(event,slot) WHERE exclusive=1;
+CREATE TABLE IF NOT EXISTS slogans (id INTEGER PRIMARY KEY AUTOINCREMENT,event INTEGER,body TEXT, UNIQUE(event,body));
+CREATE TABLE IF NOT EXISTS ballots (event INTEGER,person TEXT,slogan INTEGER,PRIMARY KEY(event,person));
+CREATE TABLE IF NOT EXISTS flags (id INTEGER PRIMARY KEY AUTOINCREMENT,target TEXT,reason TEXT,content TEXT,created INTEGER);
+CREATE TABLE IF NOT EXISTS stages (event INTEGER PRIMARY KEY,position INTEGER,live INTEGER);
+CREATE TABLE IF NOT EXISTS programs(event INTEGER PRIMARY KEY,revision INTEGER NOT NULL,slots TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS verification_requests(ref TEXT PRIMARY KEY,person TEXT NOT NULL,created INTEGER NOT NULL,verified INTEGER);
+CREATE INDEX IF NOT EXISTS verify_person ON verification_requests(person,verified);
+CREATE TABLE IF NOT EXISTS donations(id TEXT PRIMARY KEY,event INTEGER NOT NULL,buyer TEXT NOT NULL,title TEXT NOT NULL,amount INTEGER NOT NULL,fee INTEGER NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL,paid INTEGER,receipt TEXT,method TEXT);
+CREATE INDEX IF NOT EXISTS donor_event ON donations(buyer,event);

@@ -1,5 +1,8 @@
+import { Candles } from "./RallyIcons";
+import { scoped } from "./community";
 import { KoreanDate } from "./KoreanDate";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { readTab, writeTab, useTabField } from "./workspace";
 import { PlaceField } from "./PlaceField";
 import {
   blank,
@@ -22,21 +25,43 @@ type Props = {
 };
 const err = (x: unknown) =>
   x instanceof Error ? x.message : "다시 시도해 주세요.";
-export function Editor({ e, open, load }: Props) {
-  const key = "rallyDraft" + (e?.id ?? "new");
-  const [d, set] = useState<Draft>(() =>
-      local(key, e?.custom ?? { ...blank, host: profile().nick }),
+export function Editor({
+  e,
+  open,
+  load,
+  participantCount,
+  posts,
+}: Props & { participantCount: number; posts: Community["posts"] }) {
+  const key = scoped("rallyDraft" + (e?.id ?? "new"));
+  const workKey = "work:" + key;
+  const [draft] = useState(() =>
+    readTab<{ data: Draft; rep: string } | null>(workKey, null),
+  );
+  const [d, set] = useState<Draft>(
+      () =>
+        draft?.data ??
+        local(
+          key,
+          e?.custom ?? { ...blank, host: profile().nick, mode: "개인 집회" },
+        ),
     ),
     [rep, R] = useState(
-      () => localStorage.getItem("rep" + (e?.id ?? "new")) || "",
+      () =>
+        draft?.rep ??
+        (localStorage.getItem(scoped("rep" + (e?.id ?? "new"))) || ""),
     ),
     [busy, D] = useState(false),
     [error, E] = useState(""),
-    [preview, P] = useState(false),
-    [filing, showFiling] = useState(false),
+    [preview, P] = useTabField(key + "preview", false),
+    [filing, showFiling] = useTabField(key + "filing", false),
     [saved, S] = useState(false);
+  const [original] = useState({ d, rep });
+  useLayoutEffect(() => {
+    if (d !== original.d || rep !== original.rep)
+      writeTab(workKey, { data: d, rep });
+  }, [d, rep, original, workKey]);
   function update(p: Partial<Draft>) {
-    set({ ...d, ...p });
+    set((old) => ({ ...old, ...p }));
     S(false);
     E("");
   }
@@ -86,7 +111,7 @@ export function Editor({ e, open, load }: Props) {
   function store() {
     try {
       localStorage.setItem(key, JSON.stringify(d));
-      localStorage.setItem("rep" + (e?.id ?? "new"), rep);
+      localStorage.setItem(scoped("rep" + (e?.id ?? "new")), rep);
       S(true);
     } catch {
       E("저장 공간을 확인해 주세요.");
@@ -103,9 +128,13 @@ export function Editor({ e, open, load }: Props) {
           tags: [...new Set(d.tags.split(/[\s#]+/).filter(Boolean))].join(" "),
         },
       });
-      localStorage.setItem("rep" + id, d.kind === "단체" ? rep.trim() : "");
+      localStorage.setItem(
+        scoped("rep" + id),
+        d.kind === "단체" ? rep.trim() : "",
+      );
       localStorage.removeItem(key);
-      if (!e) localStorage.removeItem("repnew");
+      writeTab(workKey, undefined);
+      if (!e) localStorage.removeItem(scoped("repnew"));
       await load();
       open(id);
     } catch (x) {
@@ -134,19 +163,27 @@ export function Editor({ e, open, load }: Props) {
         <h2>공개 전 미리보기</h2>
         <p>카드와 상세 화면에 공개할 정보를 확인해 주세요.</p>
         <div className="art">
-          <img
-            src={`/r${["정치", "환경", "노동", "스포츠", "기업", "기타"].indexOf(d.cat)}.webp`}
-            alt=""
-          />
+          <Candles count={participantCount} />
           <span>{d.cat}</span>
         </div>
         <h3>{d.title}</h3>
+        {d.agenda && (
+          <p className="multiline">
+            주장발표 순번{"\n"}
+            {d.agenda}
+          </p>
+        )}
+        {d.support === "test" && <p>테스트 후원 · 예시 수수료 3%</p>}
         <p>
           {d.kind} 주최 · {d.host} · 신고 미확인
           <br />
           {formatDate(d.start, d.end)}
           <br />
-          {d.place} · 예상 {d.expected}명<br />
+          {d.place}
+          {d.expected &&
+            !["개인 집회", "1인 시위"].includes(d.mode) &&
+            ` · 예상 ${d.expected}명`}
+          <br />
           {d.goal}
         </p>
         {[
@@ -183,7 +220,7 @@ export function Editor({ e, open, load }: Props) {
             다시 편집
           </button>
           <button className="btn primary" disabled={busy} onClick={publish}>
-            {busy ? "저장 중…" : e ? "수정 저장" : "집회 등록"}
+            {busy ? "게시 전 검사 중…" : e ? "수정 저장" : "집회 등록"}
           </button>
         </div>
       </div>
@@ -213,7 +250,8 @@ export function Editor({ e, open, load }: Props) {
     >
       <h2>{e ? "집회 수정 · 모집 관리" : "집회 만들기"}</h2>
       <p className="note">
-        대표자 이름 외에는 모두 공개돼요. * 표시는 필수예요.
+        작성 중인 내용은 이 탭에 자동 저장돼요. 대표자 이름 외에는 모두
+        공개돼요. * 표시는 필수예요.
       </p>
       <div className="choices">
         {["개인", "단체"].map((x) => (
@@ -242,13 +280,81 @@ export function Editor({ e, open, load }: Props) {
           </select>
         </label>
       )}
+      <label>
+        집회 유형
+        <select
+          value={d.mode === "대중집회" ? "일반 집회" : d.mode}
+          onChange={(x) => update({ mode: x.target.value, expected: "" })}
+        >
+          {["일반 집회", "개인 집회", "1인 시위"].map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </label>
+      {posts.some((p) => p.mine || String(p.id) === d.claim) && (
+        <label>
+          기존 주장 가져오기
+          <select
+            value={d.claim}
+            onChange={(ev) => update({ claim: ev.target.value })}
+          >
+            <option value="">연결 안 함</option>
+            {posts
+              .filter((p) => p.mine || String(p.id) === d.claim)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+      <label>
+        집회 후원
+        <select
+          value={d.support || "off"}
+          onChange={(ev) => update({ support: ev.target.value })}
+        >
+          <option value="off">받지 않음</option>
+          <option value="test">테스트 후원 열기</option>
+          <option disabled>실제 후원 · PASS 인증과 지급 계약 필요</option>
+        </select>
+      </label>
+      {d.support === "test" && (
+        <p className="note">
+          실제 출금이나 정산 없이 예시 수수료 3%를 적용해요.
+        </p>
+      )}
+      {["개인 집회", "1인 시위"].includes(d.mode) ? (
+        <label>
+          {d.mode === "1인 시위"
+            ? "교대 간격 · 한 구간에 한 명"
+            : "참여 시간 간격"}
+          <select
+            value={d.interval}
+            onChange={(x) => update({ interval: x.target.value })}
+          >
+            {[15, 30, 60, 120].map((n) => (
+              <option key={n} value={n}>
+                {n}분
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {!categories.includes(d.cat) &&
+        field("cat", "분야 직접입력", true, "text", 24)}
       {field("title", "집회명", true, "text", 60)}
       <div className="pair">
         <label>
           분야
           <select
-            value={d.cat}
-            onChange={(x) => update({ cat: x.target.value })}
+            value={categories.includes(d.cat) ? d.cat : "직접입력"}
+            onChange={(x) =>
+              update({
+                cat: x.target.value === "직접입력" ? "" : x.target.value,
+              })
+            }
           >
             {categories.map((x) => (
               <option key={x}>{x}</option>
@@ -286,13 +392,37 @@ export function Editor({ e, open, load }: Props) {
         pin={d.pin}
         change={(place, pin) => update({ place, pin })}
       />
-      {field("expected", "예상 인원(명)", true, "number")}
+      {!["개인 집회", "1인 시위"].includes(d.mode) &&
+        field("expected", "예상 인원(명)", true, "number")}
       {field("goal", "개최 목적", true, "area", 240)}
       {field("tags", "태그 · 띄어쓰기로 구분")}
       <h3>현장 안내</h3>
       {field("route", "행진 경로", false, "area", 350)}
       {field("schedule", "타임테이블", false, "area", 700)}
+      <details open={!!d.agenda}>
+        <summary>주장발표 모집 (선택)</summary>
+        <label>
+          발표 시간표
+          <textarea
+            name="agenda"
+            autoComplete="off"
+            rows={3}
+            value={d.agenda}
+            maxLength={1000}
+            placeholder={"14:00 개회 발언\n14:10 자유 발언…"}
+            onChange={(ev) => update({ agenda: ev.target.value })}
+          />
+        </label>
+        <p className="note">
+          한 줄에 한 명씩, 최대 50명까지 신청을 받아요. 비워 두면 발표를
+          모집하지 않아요.
+        </p>
+      </details>
       {field("items", "준비물", false, "area", 160)}
+      <p className="note">
+        주최자 구호는 선택 사항이에요. 참여자가 투표로 뽑는 대표 구호와 별도로
+        표시돼요.
+      </p>
       <div className="pair">
         {field("call", "선창", !!d.response, "text", 30)}
         {field("response", "후창", !!d.call, "text", 30)}
@@ -302,8 +432,8 @@ export function Editor({ e, open, load }: Props) {
       {field("facilities", "편의시설과 교통 안내", false, "area", 700)}
       {field("notice", "고정 공지", false, "area", 600)}
       <p className="note">
-        임시 글과 주최 권한은 이 브라우저에만 남아요. 미리보기에서 신고 서류를
-        자동으로 작성할 수 있어요.
+        임시 글은 이 브라우저에만 남아요. 공개 내용은 게시 전 AI로 검사해요.
+        미리보기에서 신고 서류를 자동으로 작성할 수 있어요.
       </p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
@@ -322,13 +452,16 @@ export function Parties({
   load,
   open,
 }: Props & { all: Rally[]; data: Community }) {
-  const [event, set] = useState(e?.custom?.closed ? -1 : (e?.id ?? -1)),
-    [tab, T] = useState(0),
+  const [event, set] = useTabField(
+      "partyEvent",
+      e?.custom?.closed ? -1 : (e?.id ?? -1),
+    ),
+    [tab, T] = useTabField("partyTab", 0),
     [code, C] = useState(""),
-    [name, N] = useState(""),
-    [place, P] = useState(""),
-    [meet, M] = useState(""),
-    [capacity, A] = useState("5"),
+    [name, N] = useTabField("partyName", ""),
+    [place, P] = useTabField("partyPlace", ""),
+    [meet, M] = useTabField("partyMeet", ""),
+    [capacity, A] = useTabField("partyCapacity", "5"),
     [busy, D] = useState(false),
     [error, E] = useState(""),
     [confirm, F] = useState(""),
@@ -354,6 +487,12 @@ export function Parties({
       });
       await load();
       F("");
+      if (action === "create") {
+        N("");
+        P("");
+        M("");
+        A("5");
+      }
       C("");
       T(0);
       if (action === "join" && e) open(24);
@@ -543,7 +682,7 @@ export function Parties({
           )}
           <p className="note">
             파티 가입은 집회 참여 신청과 별개예요. 명단과 약속은 멤버만 볼 수
-            있어요. 이 브라우저에서만 관리할 수 있어요.
+            있어요. 같은 계정으로 다른 기기에서도 볼 수 있어요.
           </p>
           <button className="btn primary" disabled={busy}>
             {tab === 1 ? "파티 개설" : "가입하기"}

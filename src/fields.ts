@@ -1,6 +1,18 @@
-export const categories = ["정치", "스포츠", "기업", "노동", "환경", "기타"];
+export const categories = [
+  "정치",
+  "스포츠",
+  "기업",
+  "노동",
+  "환경",
+  "직접입력",
+];
 export const blank = {
   kind: "개인",
+  mode: "일반 집회",
+  interval: "30",
+  claim: "",
+  agenda: "",
+  support: "off",
   cat: "정치",
   title: "",
   host: "",
@@ -38,4 +50,19 @@ export function validLink(url: string) {
   } catch {
     return false;
   }
+}
+export const kst = () =>
+  new Date(Date.now() + 32400000).toISOString().slice(0, 16);
+export function slots(d: Draft) {
+  if (!["개인 집회", "1인 시위"].includes(d.mode)) return [];
+  const from = Date.parse(d.start + "Z"),
+    to = Date.parse(d.end + "Z"),
+    step = Number(d.interval) * 60000;
+  const n = Math.ceil((to - from) / step);
+  if (!Number.isFinite(n) || n < 1 || n > 500) return [];
+  const fmt = (t: number) => new Date(t).toISOString().slice(0, 16);
+  return Array.from({ length: n }, (_, i) => ({
+    start: fmt(from + i * step),
+    end: fmt(Math.min(to, from + (i + 1) * step)),
+  }));
 }

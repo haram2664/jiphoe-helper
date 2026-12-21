@@ -1,10 +1,13 @@
+import { Pass } from "./Support";
+import { useTabField } from "./workspace";
+import { scoped } from "./community";
 import { useState } from "react";
-import { UserRound, ChevronRight, Flame, Camera } from "lucide-react";
+import { UserRound, ChevronRight, Flame } from "lucide-react";
 import { profile, categories, type Community } from "./community";
-export function Avatar({ photo }: { photo: string }) {
+export function Avatar() {
   return (
     <span className="avatar">
-      {photo ? <img alt="" src={photo} /> : <UserRound size={21} />}
+      <UserRound size={21} />
     </span>
   );
 }
@@ -21,36 +24,11 @@ export function Profile({
   saved: number;
   data: Community;
 }) {
-  const [v, set] = useState(profile),
-    [edit, mode] = useState(false),
+  const [v, set] = useTabField("profileDraft", profile()),
+    [custom, customize] = useTabField("profileInterest", ""),
+    [edit, mode] = useTabField("profileEdit", false),
     [error, err] = useState("");
   const entries = data.entries.filter((x) => x.mine);
-  async function photo(file: File) {
-    try {
-      const bmp = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 240;
-      const s = Math.min(bmp.width, bmp.height);
-      canvas
-        .getContext("2d")!
-        .drawImage(
-          bmp,
-          (bmp.width - s) / 2,
-          (bmp.height - s) / 2,
-          s,
-          s,
-          0,
-          0,
-          240,
-          240,
-        );
-      bmp.close();
-      set((p) => ({ ...p, photo: canvas.toDataURL("image/jpeg", 0.85) }));
-      err("");
-    } catch {
-      err("사진을 열 수 없어요. 다른 사진을 선택해 주세요.");
-    }
-  }
   if (edit)
     return (
       <form
@@ -60,9 +38,17 @@ export function Profile({
           if (!v.nick.trim()) return err("닉네임을 입력해 주세요.");
           try {
             localStorage.setItem(
-              "personal",
-              JSON.stringify({ ...v, nick: v.nick.trim() }),
+              scoped("personal"),
+              JSON.stringify({
+                ...v,
+                nick: v.nick.trim(),
+                interests: [
+                  ...new Set([...v.interests, custom.trim()].filter(Boolean)),
+                ],
+              }),
             );
+            set(profile());
+            customize("");
             mode(false);
           } catch {
             err("저장 공간이 부족해요.");
@@ -70,26 +56,6 @@ export function Profile({
         }}
       >
         <h2>프로필 편집</h2>
-        <div className="identity">
-          <Avatar photo={v.photo} />
-          <label className="btn">
-            <Camera size={17} /> 사진 선택
-            <input
-              type="file"
-              className="sr-only"
-              accept="image/*"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void photo(f);
-              }}
-            />
-          </label>
-          {v.photo && (
-            <button type="button" onClick={() => set({ ...v, photo: "" })}>
-              삭제
-            </button>
-          )}
-        </div>
         <label>
           닉네임 *
           <input
@@ -110,23 +76,50 @@ export function Profile({
         </label>
         <h3>관심 분야</h3>
         <div className="choices">
-          {categories.map((x) => (
-            <button
-              key={x}
-              type="button"
-              aria-pressed={v.interests.includes(x)}
-              onClick={() =>
+          {[...new Set([...categories.slice(0, 5), ...v.interests])].map(
+            (x) => (
+              <button
+                key={x}
+                type="button"
+                aria-pressed={v.interests.includes(x)}
+                onClick={() =>
+                  set({
+                    ...v,
+                    interests: v.interests.includes(x)
+                      ? v.interests.filter((i) => i !== x)
+                      : [...v.interests, x],
+                  })
+                }
+              >
+                {x}
+              </button>
+            ),
+          )}
+        </div>
+        <label>
+          관심 분야 직접입력
+          <input
+            maxLength={24}
+            value={custom}
+            onChange={(e) => customize(e.target.value)}
+            placeholder="예: 교육"
+          />
+        </label>
+        <div className="tools">
+          <button
+            type="button"
+            onClick={() => {
+              if (custom.trim()) {
                 set({
                   ...v,
-                  interests: v.interests.includes(x)
-                    ? v.interests.filter((i) => i !== x)
-                    : [...v.interests, x],
-                })
+                  interests: [...new Set([...v.interests, custom.trim()])],
+                });
+                customize("");
               }
-            >
-              {x}
-            </button>
-          ))}
+            }}
+          >
+            관심 분야 추가
+          </button>
         </div>
         <p>이 브라우저에 저장해요. 이후 파티에 가입할 때 닉네임만 공유해요.</p>
         {error && <p role="alert">{error}</p>}
@@ -149,18 +142,19 @@ export function Profile({
     <div className="editor">
       <h2>내 프로필</h2>
       <div className="identity">
-        <Avatar photo={v.photo} />
+        <Avatar />
         <div>
           <h3>{v.nick}</h3>
           <span className="warm">
             <Flame size={17} fill="currentColor" />
-            {(36.5 + joined * 0.5).toFixed(1)}°C
+            촛불 {joined}개
           </span>
         </div>
         <button className="btn" onClick={() => mode(true)}>
           프로필 편집
         </button>
       </div>
+      <Pass />
       {v.bio && <p>{v.bio}</p>}
       <div className="tags">
         {v.interests.map((x) => (

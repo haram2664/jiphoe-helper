@@ -1,21 +1,36 @@
+import type { Env } from "./account";
 import type { Context } from "hono";
-import { type Bindings, clean, rateLimited, bad } from "./lib";
+import { clean, rateLimited, bad } from "./lib";
 
 type Result = {
   properties: Record<string, string>;
   geometry: { coordinates: [number, number] };
 };
-export async function places(c: Context<{ Bindings: Bindings }>) {
+export async function places(c: Context<Env>) {
   const q = clean(c.req.query("q"), 100).replace(/\s+/g, " ");
-  if (q.length < 2) return c.json([]);
+  const pin = c.req.query("pin") || "",
+    [lat, lon] = pin.split(",").map(Number);
+  const reverse = !!pin && lat >= 33 && lat <= 39 && lon >= 124 && lon <= 132;
+  if (!reverse && q.length < 2) return c.json([]);
   if (await rateLimited(c, "places", 90, 60))
     return bad(c, "잠시 후 다시 검색해 주세요.", 429);
-  const url = new URL("https://photon.komoot.io/api/");
-  url.search = new URLSearchParams({
-    q,
-    bbox: "124,33,132,39",
-    limit: "10",
-  }).toString();
+  const url = new URL(
+    reverse
+      ? "https://photon.komoot.io/reverse"
+      : "https://photon.komoot.io/api/",
+  );
+  url.search = reverse
+    ? new URLSearchParams({
+        lat: String(lat),
+        lon: String(lon),
+        limit: "5",
+        radius: "0.5",
+      }).toString()
+    : new URLSearchParams({
+        q,
+        bbox: "124,33,132,39",
+        limit: "10",
+      }).toString();
   try {
     const resp = await fetch(url, {
       headers: {

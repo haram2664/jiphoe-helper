@@ -1,6 +1,8 @@
+import { scoped } from "./community";
 import { KoreanDate } from "./KoreanDate";
 import type { Draft } from "../fields";
 import { useState } from "react";
+import { useTabField } from "./workspace";
 
 const people = ["주최자", "주관자", "주최단체의 대표자", "연락 책임자"];
 type Fields = Record<string, string>;
@@ -206,12 +208,14 @@ export function Filing({
   e: { custom: Draft; id?: number };
   representative?: string;
 }) {
-  const [form, select] = useState(0),
-    [extra, add] = useState<Record<string, Fields[]>>({});
-  const [v, set] = useState(() =>
+  const work = `filing:${e.id ?? "draft"}:`;
+  const [form, select] = useTabField(work + "form", 0),
+    [extra, add] = useTabField<Record<string, Fields[]>>(work + "extra", {});
+  const [v, set] = useTabField(
+      work + "fields",
       init(
         e.custom,
-        representative ?? (localStorage.getItem("rep" + e.id) || ""),
+        representative ?? (localStorage.getItem(scoped("rep" + e.id)) || ""),
       ),
     ),
     [error, E] = useState(""),
@@ -324,6 +328,10 @@ export function Filing({
   return (
     <div className="editor">
       <h2>신고 서류 자동 작성</h2>
+      <p className="note">
+        입력 내용은 새로고침에 대비해 이 탭에만 임시 보관해요. 작성 화면을
+        닫으면 지워져요.
+      </p>
       <div className="choices forms">
         {forms.map((f, i) => (
           <button

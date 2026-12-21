@@ -1,11 +1,26 @@
+import auth, { identity, type Env } from "./account";
+import { review } from "./review";
+import { kst, type Draft } from "../src/fields";
 import { places } from "./places";
 import community, { exists } from "./community";
 // /api 는 여기서, 나머지 화면은 정적 파일(ASSETS)이 처리한다.
 import { Hono } from "hono";
-import { type Bindings, bad, clean, describeError, rateLimited } from "./lib";
-const app = new Hono<{ Bindings: Bindings }>().basePath("/api");
+import { bad, clean, describeError, rateLimited } from "./lib";
+const app = new Hono<Env>().basePath("/api");
 
 app.use("*", async (c, next) => {
+  if (
+    c.req.method === "POST" &&
+    !c.req.header("content-type")?.startsWith("application/json")
+  )
+    return bad(c, "잘못된 요청이에요.");
+  await identity(c);
+  if (
+    c.req.method === "POST" &&
+    !c.req.path.startsWith("/api/account/") &&
+    !c.get("person")
+  )
+    return c.json({ error: "로그인 후 이용해 주세요." }, 401);
   await next();
   c.header("cache-control", "no-store");
   c.header("x-robots-tag", "noindex");
@@ -13,8 +28,10 @@ app.use("*", async (c, next) => {
 
 app.get("/health", (c) => c.json({ ok: true }));
 
+app.route("/account", auth);
 app.route("/community", community);
 app.get("/places", places);
+app.get("/maps", (c) => c.json({ key: c.env.KAKAO_JS_KEY || "" }));
 
 app.get("/attendance", async (c) =>
   c.json(
@@ -27,25 +44,47 @@ app.get("/attendance", async (c) =>
 );
 app.post("/attendance/:id", async (c) => {
   const id = Number(c.req.param("id"));
-  const { ticket, join } = await c.req.json().catch(() => ({}));
+  const ticket = c.get("person");
+  const { join } = await c.req.json().catch(() => ({}));
   if (
     !Number.isInteger(id) ||
     id < 0 ||
     !(await exists(c.env.DB, id, join === true)) ||
-    typeof ticket !== "string" ||
-    !/^[-a-f0-9]{36}$/.test(ticket) ||
     typeof join !== "boolean"
   )
     return bad(c, "신청 정보를 확인해 주세요");
   if (await rateLimited(c, "join", 60, 60))
     return bad(c, "잠시 후 다시 시도해 주세요", 429);
-  await c.env.DB.prepare(
-    join
-      ? "INSERT OR IGNORE INTO attendance VALUES(?,?)"
-      : "DELETE FROM attendance WHERE event=? AND ticket=?",
-  )
-    .bind(id, ticket)
-    .run();
+  const row = await c.env.DB.prepare("SELECT data FROM rallies WHERE id=?")
+    .bind(id - 100)
+    .first<string>("data");
+  const d: Draft = JSON.parse(row!);
+  if (join && (d.end <= kst() || ["개인 집회", "1인 시위"].includes(d.mode)))
+    return bad(c, "일정을 확인하고 시간표에서 신청해 주세요.");
+  const db = c.env.DB;
+  if (join)
+    await db
+      .prepare("INSERT OR IGNORE INTO attendance VALUES(?,?)")
+      .bind(id, ticket)
+      .run();
+  else {
+    const pending = `SELECT 1 FROM programs p,json_each(p.slots) j WHERE p.event=?1 AND json_extract(j.value,'$.person')=?2 AND json_extract(j.value,'$.state')!='done'`;
+    const [check] = await db.batch([
+      db.prepare(pending).bind(id, ticket),
+      db
+        .prepare(
+          `DELETE FROM shifts WHERE event=?1 AND person=?2 AND NOT EXISTS(${pending})`,
+        )
+        .bind(id, ticket),
+      db
+        .prepare(
+          `DELETE FROM attendance WHERE event=?1 AND ticket=?2 AND NOT EXISTS(${pending})`,
+        )
+        .bind(id, ticket),
+    ]);
+    if (check.results.length)
+      return bad(c, "주장발표 탭에서 발표 신청을 먼저 취소해 주세요.");
+  }
   return c.json({ ok: true });
 });
 app.get("/reports/:id", async (c) =>
@@ -71,6 +110,8 @@ app.post("/reports/:id", async (c) => {
     return bad(c, "제보 내용을 확인해 주세요");
   if (await rateLimited(c, "report", 10, 60))
     return bad(c, "잠시 후 다시 시도해 주세요", 429);
+  const blocked = await review(c, message);
+  if (blocked) return blocked;
   const result = await c.env.DB.prepare(
     "INSERT INTO reports(event,message,created) VALUES(?,?,?)",
   )
