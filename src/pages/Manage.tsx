@@ -399,8 +399,8 @@ export function Editor({
       <h3>현장 안내</h3>
       {field("route", "행진 경로", false, "area", 350)}
       {field("schedule", "타임테이블", false, "area", 700)}
-      <details open={!!d.agenda}>
-        <summary>주장발표 모집 (선택)</summary>
+      <section>
+        <h3>주장발표 모집 (선택)</h3>
         <label>
           발표 시간표
           <textarea
@@ -417,7 +417,7 @@ export function Editor({
           한 줄에 한 명씩, 최대 50명까지 신청을 받아요. 비워 두면 발표를
           모집하지 않아요.
         </p>
-      </details>
+      </section>
       {field("items", "준비물", false, "area", 160)}
       <p className="note">
         주최자 구호는 선택 사항이에요. 참여자가 투표로 뽑는 대표 구호와 별도로

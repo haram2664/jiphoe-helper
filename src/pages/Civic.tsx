@@ -16,6 +16,7 @@ import {
 import { request, kst, slots, formatDate, type Community } from "./community";
 
 import type { Rally } from "./events";
+import { useTabField } from "./workspace";
 export type Hub = {
   data: Community;
   open: (n: number, id?: number) => void;
@@ -345,7 +346,10 @@ export function Timeline({ e, stale }: { e: Rally; stale: boolean }) {
 }
 export function Votes({ e }: { e: Rally }) {
   const { data } = useContext(Civic),
-    [body, T] = useState(""),
+    [paired, pair] = useTabField("sloganPair" + e.id, true),
+    [call, setCall] = useTabField("sloganCall" + e.id, ""),
+    [reply, setReply] = useTabField("sloganReply" + e.id, ""),
+    [body, T] = useTabField("sloganSingle" + e.id, ""),
     { run, busy, feedback } = useAction(),
     closed = e.closed || e.end <= kst(),
     allowed = data.joined.includes(e.id) && !closed;
@@ -370,7 +374,7 @@ export function Votes({ e }: { e: Rally }) {
                 : "현재 공동 1위"}
           </strong>
           {top.map((s) => (
-            <p key={s.id}>
+            <p key={s.id} className="multiline">
               {s.body} · {s.total}표
             </p>
           ))}
@@ -399,7 +403,12 @@ export function Votes({ e }: { e: Rally }) {
             aria-pressed={!!s.voted}
             onClick={() => run({ kind: "vote", id: e.id, slogan: s.id })}
           >
-            {s.body}
+            <span
+              className="multiline"
+              style={{ textAlign: "left", overflowWrap: "anywhere" }}
+            >
+              {s.body}
+            </span>
             <strong>
               {s.voted ? "내 선택 · " : ""}
               {s.total}표
@@ -410,20 +419,85 @@ export function Votes({ e }: { e: Rally }) {
       ))}
       {allowed && (
         <>
-          <label>
-            새 구호
-            <input
-              name="slogan"
-              autoComplete="off"
-              maxLength={80}
-              value={body}
-              onChange={(x) => T(x.target.value)}
-            />
-          </label>
+          <h3>새 구호</h3>
+          <div className="choices">
+            <button
+              disabled={busy}
+              aria-pressed={paired}
+              onClick={() => pair(true)}
+            >
+              선창·후창
+            </button>
+            <button
+              disabled={busy}
+              aria-pressed={!paired}
+              onClick={() => pair(false)}
+            >
+              한 줄 구호
+            </button>
+          </div>
+          {paired ? (
+            <div className="pair">
+              <label>
+                선창
+                <input
+                  name="sloganCall"
+                  autoComplete="off"
+                  disabled={busy}
+                  placeholder="먼저 외칠 말…"
+                  value={call}
+                  maxLength={35}
+                  onChange={(x) => setCall(x.target.value)}
+                />
+              </label>
+              <label>
+                후창
+                <input
+                  name="sloganReply"
+                  autoComplete="off"
+                  disabled={busy}
+                  placeholder="다 함께 답할 말…"
+                  value={reply}
+                  maxLength={35}
+                  onChange={(x) => setReply(x.target.value)}
+                />
+              </label>
+            </div>
+          ) : (
+            <label>
+              구호 내용
+              <input
+                name="slogan"
+                disabled={busy}
+                autoComplete="off"
+                maxLength={80}
+                value={body}
+                onChange={(x) => T(x.target.value)}
+              />
+            </label>
+          )}
           <button
             className="btn"
-            disabled={busy || !body.trim()}
-            onClick={() => run({ kind: "slogan", id: e.id, body }, () => T(""))}
+            disabled={
+              busy || (paired ? !call.trim() || !reply.trim() : !body.trim())
+            }
+            onClick={() =>
+              run(
+                {
+                  kind: "slogan",
+                  id: e.id,
+                  body: paired
+                    ? `선창: ${call.trim()}\n후창: ${reply.trim()}`
+                    : body,
+                },
+                () => {
+                  if (paired) {
+                    setCall("");
+                    setReply("");
+                  } else T("");
+                },
+              )
+            }
           >
             검사 후 후보 추가
           </button>

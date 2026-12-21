@@ -19,7 +19,7 @@ export default function Details({
 }) {
   const tabs = [
     "기본정보",
-    e.agenda?.trim() || e.claim ? "주장발표" : "",
+    "주장발표",
     "구호/노래",
     "지도/편의",
     "실시간 소통",

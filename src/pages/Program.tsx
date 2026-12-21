@@ -4,7 +4,7 @@ import { Civic, LinkTools, useAction } from "./Civic";
 import type { Rally } from "./events";
 import { kst } from "../fields";
 export function Program({ e }: { e: Rally }) {
-  const { data } = useContext(Civic),
+  const { data, open } = useContext(Civic),
     { busy, feedback, run } = useAction(),
     [choice, C] = useTabField("speechSlot" + e.id, ""),
     [title, T] = useTabField("speechTitle" + e.id, ""),
@@ -65,10 +65,33 @@ export function Program({ e }: { e: Rally }) {
         </details>
       )}
       {!lines.length ? (
-        <p className="block">
-          아직 열린 발표 순번이 없어요.
-          {e.mine ? " 집회 수정에서 시간표를 추가해 주세요." : ""}
-        </p>
+        <div className="block">
+          <h3>주장발표</h3>
+          <p>
+            {closed
+              ? "발표 모집이 마감됐어요."
+              : e.mine
+                ? "발표 시간표를 등록하면 참여자가 순번을 골라 신청할 수 있어요."
+                : "주최자가 아직 발표 시간표를 등록하지 않았어요."}
+          </p>
+          {e.mine && !closed && (
+            <button
+              className="btn primary"
+              onClick={() => {
+                open(23, e.id);
+                requestAnimationFrame(() => {
+                  const field = document.querySelector<HTMLTextAreaElement>(
+                    'dialog[open] textarea[name="agenda"]',
+                  );
+                  field?.focus({ preventScroll: true });
+                  field?.scrollIntoView({ block: "center" });
+                });
+              }}
+            >
+              발표 시간표 추가
+            </button>
+          )}
+        </div>
       ) : (
         <>
           <div className="block" aria-live="polite">
