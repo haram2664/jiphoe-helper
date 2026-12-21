@@ -1,0 +1,507 @@
+import { useState } from "react";
+import { MeetingPoint } from './MeetingPoint';
+import {
+  blank,
+  local,
+  profile,
+  request,
+  categories,
+  formatDate,
+  type Community,
+  type Draft,
+} from "./community";
+import type { Rally } from "./events";
+export { Filing } from "./Filing";
+type Props = {
+  open: (n: number, event?: number) => void;
+  e?: Rally;
+  load: () => Promise<void>;
+};
+const err = (x: unknown) =>
+  x instanceof Error ? x.message : "다시 시도해 주세요.";
+export function Editor({ e, open, load }: Props) {
+  const key = "rallyDraft" + (e?.id ?? "new");
+  const [d, set] = useState<Draft>(() =>
+      local(key, e?.custom ?? { ...blank, host: profile().nick }),
+    ),
+    [rep, R] = useState(
+      () => localStorage.getItem("rep" + (e?.id ?? "new")) || "",
+    ),
+    [busy, D] = useState(false),
+    [error, E] = useState(""),
+    [preview, P] = useState(false),
+    [saved, S] = useState(false),[mapOpen,showMap]=useState(false);
+  function update(p: Partial<Draft>) {
+    set({ ...d, ...p });
+    S(false);
+    E("");
+  }
+  function field(
+    k: Exclude<keyof Draft, "closed">,
+    label: string,
+    required = false,
+    type = "text",
+    max = 100,
+  ) {
+    const props = {
+      name: k,
+      required,
+      value: d[k],
+      maxLength: max,
+      onChange: (ev: { target: { value: string } }) =>
+        update({ [k]: ev.target.value }),
+    };
+    return (
+      <label>
+        {label}
+        {required ? " *" : ""}
+        {type === "area" ? (
+          <textarea {...props} rows={3} />
+        ) : (
+          <input
+            {...props}
+            type={type}
+            min={type === "number" ? 1 : undefined}
+            max={type === "number" ? 99999999 : undefined}
+          />
+        )}
+      </label>
+    );
+  }
+  function store() {
+    try {
+      localStorage.setItem(key, JSON.stringify(d));
+      localStorage.setItem("rep" + (e?.id ?? "new"), rep);
+      S(true);
+    } catch {
+      E("저장 공간을 확인해 주세요.");
+    }
+  }
+  async function publish() {
+    D(true);
+    E("");
+    try {
+      const { id } = await request<{ id: number }>("/save", {
+        id: e?.id,
+        data: {
+          ...d,
+          tags: [...new Set(d.tags.split(/[\s#]+/).filter(Boolean))].join(" "),
+        },
+      });
+      localStorage.setItem("rep" + id, d.kind === "단체" ? rep.trim() : "");
+      localStorage.removeItem(key);
+      if (!e) localStorage.removeItem("repnew");
+      await load();
+      open(id);
+    } catch (x) {
+      E(err(x));
+    } finally {
+      D(false);
+    }
+  }
+  if (preview)
+    return (
+      <div className="editor">
+        <h2>공개 전 미리보기</h2>
+        <p>카드와 상세 화면에 공개할 정보를 확인해 주세요.</p>
+        <div className="art">
+          <img
+            src={`/r${["정치", "환경", "노동", "스포츠", "기업", "기타"].indexOf(d.cat)}.webp`}
+            alt=""
+          />
+          <span>{d.cat}</span>
+        </div>
+        <h3>{d.title}</h3>
+        <p>
+          {d.kind} 주최 · {d.host} · 신고 미확인
+          <br />
+          {formatDate(d.start, d.end)}
+          <br />
+          {d.place} · 예상 {d.expected}명<br />
+          {d.goal}
+        </p>
+        {[
+          d.tags,
+          d.schedule,
+          d.items,
+          d.route,
+          d.call + " " + d.response,
+          d.notice,
+        ]
+          .filter((x) => x.trim())
+          .map((x, i) => (
+            <p className="multiline" key={i}>
+              {x}
+            </p>
+          ))}
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          <button className="btn" onClick={() => P(false)}>
+            다시 편집
+          </button>
+          <button className="btn primary" disabled={busy} onClick={publish}>
+            {busy ? "저장 중…" : e ? "수정 저장" : "집회 등록"}
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <form
+      className="editor"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (d.end <= d.start)
+          return E("종료 시간은 시작 시간보다 늦어야 해요.");
+        if (
+          [
+            d.title,
+            d.host,
+            d.place,
+            d.goal,
+            ...(d.kind === "단체" ? [rep] : []),
+          ].some((x) => !x.trim())
+        )
+          return E("필수 항목을 입력해 주세요.");
+        P(true);
+        ev.currentTarget.closest("dialog")?.scrollTo(0, 0);
+      }}
+    >
+      <h2>{e ? "집회 수정 · 모집 관리" : "집회 만들기"}</h2>
+      <p className="note">
+        대표자 이름 외에는 모두 공개돼요. * 표시는 필수예요.
+      </p>
+      <div className="choices">
+        {["개인", "단체"].map((x) => (
+          <button
+            key={x}
+            type="button"
+            aria-pressed={d.kind === x}
+            onClick={() =>
+              x !== d.kind &&
+              update({ kind: x, host: x === "개인" ? profile().nick : "" })
+            }
+          >
+            {x} 주최
+          </button>
+        ))}
+      </div>
+      {e && (
+        <label>
+          모집 상태
+          <select
+            value={d.closed ? "마감" : "모집 중"}
+            onChange={(x) => update({ closed: x.target.value === "마감" })}
+          >
+            <option>모집 중</option>
+            <option>마감</option>
+          </select>
+        </label>
+      )}
+      {field("title", "집회명", true, "text", 60)}
+      <div className="pair">
+        <label>
+          분야
+          <select
+            value={d.cat}
+            onChange={(x) => update({ cat: x.target.value })}
+          >
+            {categories.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+        {field(
+          "host",
+          d.kind === "개인" ? "공개 주최자명" : "단체명",
+          true,
+          "text",
+          50,
+        )}
+      </div>
+      {d.kind === "단체" && (
+        <label>
+          대표자 이름 * · 신고서용, 이 브라우저에만 저장
+          <input
+            required
+            value={rep}
+            maxLength={35}
+            onChange={(x) => {
+              R(x.target.value);
+              S(false);
+            }}
+          />
+        </label>
+      )}
+      <div className="pair">
+        {field("start", "시작", true, "datetime-local")}
+        {field("end", "종료", true, "datetime-local")}
+      </div>
+      {field("place", "집결 장소", true)}
+      <details open={mapOpen} onToggle={e=>showMap(e.currentTarget.open)}>
+        <summary>집결지 위치 {d.pin?'지정 완료 · 수정':'지정하기 · 선택'}</summary>
+        <p className="note">지도를 확대해 집결지를 눌러 주세요. 선택한 지점은 공개되며 위치순 정렬에 사용돼요.</p>
+        {mapOpen&&<MeetingPoint pin={d.pin} onChange={pin=>update({pin})}/>}
+      </details>
+      {field("expected", "예상 인원(명)", true, "number")}
+      {field("goal", "개최 목적", true, "area", 240)}
+      {field("tags", "태그 · 띄어쓰기로 구분")}
+      <h3>현장 안내</h3>
+      {field("route", "행진 경로", false, "area", 350)}
+      {field("schedule", "타임테이블", false, "area", 700)}
+      {field("items", "준비물", false, "area", 160)}
+      <div className="pair">
+        {field("call", "선창", !!d.response, "text", 30)}
+        {field("response", "후창", !!d.call, "text", 30)}
+      </div>
+      {field("notice", "고정 공지", false, "area", 600)}
+      <p className="note">
+        임시 글과 주최 권한은 이 브라우저에만 남아요. 등록 후 상세 화면에서
+        신고서를 작성할 수 있어요.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <div className="actions">
+        <button className="btn" type="button" onClick={store}>
+          {saved ? "임시 저장됨" : "임시 저장"}
+        </button>
+        <button className="btn primary">미리보기</button>
+      </div>
+    </form>
+  );
+}
+export function Parties({
+  e,
+  all,
+  data,
+  load,
+  open,
+}: Props & { all: Rally[]; data: Community }) {
+  const [event, set] = useState(e?.custom?.closed ? -1 : (e?.id ?? -1)),
+    [tab, T] = useState(0),
+    [code, C] = useState(""),
+    [name, N] = useState(""),
+    [place, P] = useState(""),
+    [meet, M] = useState(""),
+    [capacity, A] = useState("5"),
+    [busy, D] = useState(false),
+    [error, E] = useState(""),
+    [confirm, F] = useState(""),
+    [copied, K] = useState("");
+  const nick = profile().nick;
+  const list = data.parties.filter((p) => !e || p.event === e.id);
+  async function act(action: string, id?: number, member?: number) {
+    D(true);
+    E("");
+    try {
+      await request("/party", {
+        action,
+        id,
+        member,
+        nick,
+        code,
+        name,
+        place,
+        meet,
+        event,
+        capacity,
+      });
+      await load();
+      F("");
+      C("");
+      T(0);
+      if (action === "join" && e) open(24);
+    } catch (x) {
+      E(err(x));
+    } finally {
+      D(false);
+    }
+  }
+  return (
+    <div className="editor">
+      <h2>{e ? "함께 갈 파티" : "내 파티"}</h2>
+      {e && <p>{e.title}</p>}
+      <div className="choices">
+        {["파티 목록", "파티 만들기", "코드로 가입"].map((x, i) => (
+          <button
+            key={x}
+            aria-pressed={i === tab}
+            onClick={() => {
+              T(i);
+              E("");
+              F("");
+            }}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+      {tab === 0 ? (
+        <>
+          {!list.length && (
+            <p>
+              참여 중인 파티가 없어요. 새 파티를 만들거나 초대 코드를 입력해
+              주세요.
+            </p>
+          )}
+          {list.map((p) => (
+            <section key={p.id}>
+              <h3>
+                {p.name} · {p.members.length}/{p.capacity}명
+              </h3>
+              <button className="warm" onClick={() => open(p.event)}>
+                {all.find((x) => x.id === p.event)?.title} ›
+              </button>
+              <p>
+                {p.meet.replace("T", " ")} · {p.place}
+              </p>
+              {p.leader && (
+                <div className="block">
+                  초대 코드　<strong>{p.code}</strong>
+                  <div className="tools">
+                    <button
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(p.code);
+                          K(p.code);
+                        } catch {
+                          E("코드를 길게 눌러 복사해 주세요.");
+                        }
+                      }}
+                    >
+                      {copied === p.code ? "복사했어요" : "초대 코드 복사"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {p.members.map((m) => (
+                <div className="notice" key={m.id}>
+                  {m.nick}
+                  {m.leader ? (
+                    " · 파티장"
+                  ) : p.leader ? (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        confirm === "m" + m.id
+                          ? act("kick", p.id, m.id)
+                          : F("m" + m.id)
+                      }
+                    >
+                      {confirm === "m" + m.id
+                        ? "코드 변경 후 내보내기"
+                        : "내보내기"}
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              <div className="tools">
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    confirm === "p" + p.id
+                      ? act(p.leader ? "disband" : "leave", p.id)
+                      : F("p" + p.id)
+                  }
+                >
+                  {confirm === "p" + p.id ? "한 번 더 눌러 " : ""}
+                  {p.leader ? "파티 해산" : "파티 탈퇴"}
+                </button>
+              </div>
+            </section>
+          ))}
+        </>
+      ) : (
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void act(tab === 1 ? "create" : "join");
+          }}
+        >
+          <div className="block">
+            멤버에게 표시될 닉네임 · <strong>{nick}</strong>
+            <br />
+            <button type="button" className="warm" onClick={() => open(22)}>
+              프로필에서 변경
+            </button>
+          </div>
+          {tab === 1 ? (
+            <>
+              <label>
+                집회
+                <select
+                  required
+                  value={event === -1 ? "" : event}
+                  onChange={(x) => set(Number(x.target.value))}
+                >
+                  <option value="">집회를 선택하세요</option>
+                  {all
+                    .filter((x) => !x.custom?.closed && (!e || x.id === e.id))
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.title}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                파티 이름
+                <input
+                  required
+                  value={name}
+                  maxLength={60}
+                  onChange={(x) => N(x.target.value)}
+                />
+              </label>
+              <label>
+                정원 (파티장 포함)
+                <input
+                  required
+                  type="number"
+                  min={2}
+                  max={100}
+                  value={capacity}
+                  onChange={(x) => A(x.target.value)}
+                />
+              </label>
+              <label>
+                만날 시간
+                <input
+                  required
+                  type="datetime-local"
+                  value={meet}
+                  onChange={(x) => M(x.target.value)}
+                />
+              </label>
+              <label>
+                만날 장소
+                <input
+                  required
+                  value={place}
+                  maxLength={140}
+                  onChange={(x) => P(x.target.value)}
+                />
+              </label>
+            </>
+          ) : (
+            <label>
+              초대 코드
+              <input
+                required
+                maxLength={12}
+                value={code}
+                onChange={(x) => C(x.target.value.trim().toUpperCase())}
+              />
+            </label>
+          )}
+          <p className="note">
+            파티 가입은 집회 참여 신청과 별개예요. 명단과 약속은 멤버만 볼 수
+            있어요. 이 브라우저에서만 관리할 수 있어요.
+          </p>
+          <button className="btn primary" disabled={busy}>
+            {tab === 1 ? "파티 개설" : "가입하기"}
+          </button>
+        </form>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}

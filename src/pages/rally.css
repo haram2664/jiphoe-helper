@@ -1,0 +1,756 @@
+.rally {
+  --orange: #ff631f;
+  --line: #e2e5e9;
+  min-height: 100vh;
+  background: #f7f8fa;
+  color: #1b2029;
+  font: 500 15px/1.5 var(--font-body);
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.rally button,
+.rally select,
+.rally summary {
+  cursor: pointer;
+}
+.rally button:disabled {
+  opacity: 0.65;
+}
+.rally .wrap {
+  width: min(1176px, 91%);
+  margin: auto;
+}
+.rally header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.bar,
+.brand,
+.rally nav,
+.rally nav button,
+.temp,
+.finder,
+.cats,
+.cats button,
+.heading,
+.heading label,
+.titleLine,
+.titleLine small,
+.tags,
+.meta,
+.people,
+.actions,
+.rally footer,
+.notice,
+.heat {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  height: 76px;
+  gap: 25px;
+}
+.brand {
+  font-size: 24px;
+  font-weight: 850;
+  letter-spacing: -1.1px;
+  gap: 7px;
+}
+.brand img {
+  height: 43px;
+  width: 33px;
+}
+.rally nav {
+  margin-left: 32px;
+  height: 100%;
+  gap: 36px;
+}
+.rally nav button {
+  height: 100%;
+  font-weight: 650;
+  color: #636974;
+  font-size: 16px;
+  border-bottom: 3px solid transparent;
+  padding: 3px 2px 0;
+}
+.rally nav .on {
+  color: #f45517;
+  border-color: var(--orange);
+  font-weight: 750;
+}
+.temp {
+  margin-left: auto;
+  gap: 5px;
+  background: #fff1e7;
+  color: #ea5013;
+  padding: 7px 11px;
+  border-radius: 24px;
+  font-weight: 750;
+  font-size: 16px;
+}
+.bell {
+  position: relative;
+  padding: 5px;
+}
+.dot:after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.rally main {
+  padding: 34px 0 70px;
+}
+.finder {
+  background: white;
+  border: 1px solid #dce0e5;
+  border-radius: 14px;
+  height: 57px;
+  gap: 13px;
+  padding: 0 19px;
+  box-shadow: 0 2px 4px #17203404;
+  color: #636b76;
+}
+.finder input {
+  flex: 1;
+  outline: none;
+  min-width: 0;
+  height: 100%;
+  font-size: 16px;
+  color: #191e26;
+}
+.finder:focus-within {
+  border-color: var(--orange);
+}
+.finder input::placeholder {
+  color: #89909c;
+}
+.cats {
+  gap: 10px;
+  margin: 18px 0 33px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.cats button {
+  gap: 7px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  height: 40px;
+  padding: 0 18px;
+  flex: none;
+  color: #474f5b;
+  font-weight: 600;
+}
+.cats button[aria-pressed="true"],
+.primary.btn {
+  background: var(--orange);
+  color: white;
+  border-color: var(--orange);
+}
+.heading {
+  gap: 11px;
+  margin-bottom: 17px;
+}
+.heading h1 {
+  font-size: 23px;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+}
+.heading em {
+  font-style: normal;
+  color: #f55a19;
+  margin-left: 3px;
+}
+.sample {
+  font-size: 12px;
+  color: #707783;
+}
+.heading label {
+  margin-left: auto;
+  position: relative;
+}
+.heading select {
+  appearance: none;
+  padding: 5px 22px 5px 8px;
+  font-weight: 600;
+  color: #414854;
+  font-size: 14px;
+}
+.heading label svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 22px;
+}
+.rally article {
+  background: white;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 3px 8px #27385306;
+  display: flex;
+  flex-direction: column;
+}
+.art {
+  position: relative;
+  aspect-ratio: 2.55;
+  overflow: hidden;
+}
+.art > button:first-child,
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art img {
+  object-position: 50% 44%;
+  transition: transform 0.25s;
+}
+.art span,
+.save {
+  position: absolute;
+  top: 14px;
+  background: #fffffff5;
+  box-shadow: 0 1px 4px #2221;
+}
+.art span {
+  left: 15px;
+  font-weight: 700;
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 4px 11px;
+  pointer-events: none;
+}
+.save {
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.marked,
+.save:hover {
+  color: var(--orange);
+}
+.copy {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.titleLine {
+  gap: 5px;
+  justify-content: space-between;
+}
+.titleLine button {
+  font-size: clamp(18px, 1.56vw, 21px);
+  font-weight: 760;
+  letter-spacing: -0.042em;
+  text-align: left;
+  line-height: 1.35;
+}
+.titleLine small {
+  font-size: 12px;
+  gap: 2px;
+  color: #098259;
+  background: #eaf9f2;
+  border-radius: 6px;
+  padding: 4px 7px;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.titleLine .no {
+  background: #f2f3f6;
+  color: #606774;
+}
+.host {
+  margin-top: 5px;
+  font-size: 14px;
+  color: #6b7280;
+}
+.tags {
+  gap: 8px;
+  font-size: 13px;
+  color: #d95317;
+  flex-wrap: wrap;
+  margin: 11px 0 16px;
+}
+.meta,
+.people {
+  gap: 9px;
+  font-size: 14px;
+  color: #434b58;
+  line-height: 1.55;
+  margin-bottom: 8px;
+}
+.meta svg,
+.people svg {
+  width: 17px;
+  height: 17px;
+  color: #858d99;
+  flex: none;
+}
+.people {
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.people b {
+  color: #ed561a;
+  font-weight: 730;
+}
+.people svg {
+  margin-right: 5px;
+  color: #ff6828;
+}
+.actions {
+  gap: 10px;
+  margin-top: auto;
+  border-top: 1px solid #f0f1f3;
+  padding-top: 16px;
+}
+.btn {
+  background: white;
+  border: 1px solid #dadee4;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 680;
+  color: #373e49;
+  flex: 1;
+}
+.btn.joined {
+  background: #fff1e9;
+  color: #da4f17;
+  border-color: #ffcfb8;
+}
+.nothing {
+  padding: 75px 0;
+  text-align: center;
+  color: #616876;
+}
+.nothing button {
+  display: block;
+  margin: 22px auto;
+}
+.rally dialog {
+  margin: auto;
+  width: min(620px, 96vw);
+  max-height: 92dvh;
+  border: none;
+  padding: 0;
+  border-radius: 20px;
+  background: white;
+  color: inherit;
+  overscroll-behavior: contain;
+}
+.rally dialog::backdrop {
+  background: #10162480;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.inside {
+  padding: 26px;
+  position: relative;
+}
+.inside h2 {
+  font-size: 23px;
+  font-weight: 760;
+  margin: 0 34px 7px 0;
+}
+.close {
+  position: absolute;
+  right: 16px;
+  top: 18px;
+  padding: 8px;
+}
+.inside p {
+  margin: 12px 0;
+  color: #505969;
+  line-height: 1.75;
+}
+.heat {
+  gap: 8px;
+  font-size: 42px;
+  font-weight: 800;
+  color: var(--orange);
+  margin: 20px 0;
+}
+.notice {
+  justify-content: space-between;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+  text-align: left;
+}
+.toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #272c34;
+  color: white;
+  padding: 12px;
+  border-radius: 12px;
+}
+@media (hover: hover) {
+  .art img:hover {
+    transform: scale(1.045);
+  }
+  .cats button:hover,
+  .btn:hover {
+    border-color: var(--orange);
+  }
+  .primary.btn:hover {
+    background: #e94f0f;
+  }
+  .titleLine button:hover,
+  .rally nav button:hover {
+    color: #ea5517;
+  }
+}
+@media (max-width: 1100px) {
+  .cards {
+    gap: 16px;
+  }
+  .copy {
+    padding: 16px;
+  }
+  .rally .wrap {
+    width: 94%;
+  }
+  .cats {
+    gap: 7px;
+  }
+  .cats button {
+    padding: 0 14px;
+  }
+}
+@media (max-width: 990px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rally nav {
+    gap: 19px;
+    margin-left: 6px;
+  }
+  .bar {
+    gap: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .rally .wrap {
+    width: calc(100% - 32px);
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0 11px;
+    padding-top: 10px;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .brand img {
+    height: 36px;
+    width: 29px;
+  }
+  .temp {
+    font-size: 14px;
+    padding: 5px 8px;
+  }
+  .rally nav {
+    order: 4;
+    width: 100%;
+    margin: 6px 0 0;
+    height: 46px;
+    justify-content: space-around;
+  }
+  .rally nav button {
+    font-size: 15px;
+    flex: 1;
+    justify-content: center;
+  }
+  .rally main {
+    padding-top: 19px;
+  }
+  .finder {
+    height: 49px;
+    padding: 0 14px;
+    border-radius: 12px;
+  }
+  .cats {
+    margin: 13px -16px 21px;
+    padding: 0 16px;
+  }
+  .cats button {
+    font-size: 14px;
+    padding: 0 13px;
+    height: 37px;
+  }
+  .heading h1 {
+    font-size: 20px;
+  }
+  .heading {
+    margin-bottom: 12px;
+  }
+  .inside {
+    padding: 19px;
+  }
+  .inside h2 {
+    font-size: 20px;
+  }
+  .close {
+    right: 9px;
+    top: 11px;
+  }
+}
+@media (max-width: 670px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .copy {
+    padding: 17px;
+  }
+  .titleLine button {
+    font-size: 20px;
+  }
+  .art {
+    aspect-ratio: 2.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art img {
+    transition: none;
+  }
+}
+.rally .finder input[type="search"],
+.rally .heading select[aria-label] {
+  border: 0;
+  background: transparent;
+  min-height: 0;
+}
+.rally .panel {
+  height: min(59dvh, 560px);
+  overflow: auto;
+  padding: 0 3px 18px 0;
+  scrollbar-width: thin;
+}
+.rally footer {
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.rally footer .people {
+  margin: 0;
+}
+.rally footer button {
+  max-width: 48%;
+}
+.tabs,
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tabs {
+  border-bottom: 1px solid var(--line);
+  margin-top: 14px;
+}
+.tabs button,
+.filters button {
+  flex: 1;
+  padding: 12px 0;
+  font-weight: 650;
+  color: #575f6d;
+  white-space: nowrap;
+}
+.tabs button {
+  border-bottom: 3px solid transparent;
+}
+.tabs button[aria-pressed="true"] {
+  border-color: var(--orange);
+  color: #de4708;
+}
+.panel h3 {
+  font-size: 18px;
+  font-weight: 740;
+  margin: 21px 0 12px;
+}
+.block {
+  padding: 15px 17px;
+  background: #f6f7f9;
+  border-radius: 13px;
+  line-height: 1.7;
+  margin: 12px 0;
+}
+.block p,
+.post p {
+  margin: 5px 0;
+}
+.time {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 9px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.time b {
+  font-variant-numeric: tabular-nums;
+  color: #cf470b;
+  white-space: nowrap;
+}
+.panel .btn,
+.pin strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.panel .btn {
+  font-size: 14px;
+  cursor: pointer;
+  padding: 10px 4px;
+}
+.panel .actions {
+  border: 0;
+  padding: 12px 0 0;
+}
+.chant b,
+.pin strong {
+  color: #c64b15;
+}
+.pin strong {
+  justify-content: flex-start;
+}
+.rally details,
+.post {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rally audio {
+  max-width: 100%;
+}
+.rally dialog.board {
+  background: #101114;
+  color: white;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  text-align: center;
+  font-size: min(13vw, 21vh);
+  font-weight: 850;
+  align-content: center;
+}
+.board strong {
+  color: #ffcf64;
+}
+.board button {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  padding: 10px;
+}
+.map {
+  border-radius: 13px;
+  width: 100%;
+  font-weight: 700;
+  font-size: 15px;
+}
+.filters {
+  margin: 12px 0;
+}
+.filters button {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 0;
+}
+.filters button[aria-pressed="true"],
+.pin {
+  background: #fff2e9;
+  color: #bd4212;
+  border-color: #ffd0b8;
+}
+.panel textarea {
+  width: 100%;
+  border-radius: 10px;
+  padding: 12px;
+  resize: vertical;
+  min-height: 82px;
+  font-size: 16px;
+}
+.post {
+  font-size: 13px;
+  color: #6b7280;
+  overflow-wrap: anywhere;
+}
+.post p {
+  color: #242936;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+.photo {
+  width: min(100%, 320px);
+  border-radius: 10px;
+  margin: 10px 0;
+}
+.rally label:focus-within {
+  outline: 2px solid #ef621b;
+}
+.rally .skip {
+  position: fixed;
+  top: -100px;
+  background: white;
+  padding: 10px;
+  z-index: 3;
+}
+.rally .skip:focus {
+  top: 5px;
+}
+@media (max-width: 550px) {
+  .tabs button,
+  .filters button {
+    font-size: 13px;
+  }
+  .tabs button:last-child {
+    flex: 1.25;
+  }
+  .panel {
+    font-size: 14px;
+  }
+  .panel .btn {
+    font-size: 13px;
+  }
+  .block {
+    padding: 12px;
+  }
+  .rally .panel {
+    height: calc(90dvh - 235px);
+    min-height: 180px;
+  }
+  .time {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .inside footer .people {
+    font-size: 13px;
+  }
+  .panel .actions {
+    gap: 6px;
+  }
+}

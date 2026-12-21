@@ -1,0 +1,332 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ffebdc;
+  color: #b44513;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  flex: none;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.identity,
+.warm,
+.choices,
+.tools,
+.searchrow,
+.editor .btn,
+.rally .create {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.identity {
+  gap: 14px;
+  margin: 22px 0;
+}
+.identity .avatar {
+  width: 68px;
+  height: 68px;
+}
+.identity .btn {
+  margin-left: auto;
+  flex: none;
+}
+.warm {
+  color: #dc5013;
+  font-weight: 700;
+}
+.editor,
+.rally .copy,
+.rally .inside {
+  overflow-wrap: anywhere;
+}
+.editor h3 {
+  font-weight: 730;
+  font-size: 17px;
+  margin: 24px 0 9px;
+}
+.identity h3 {
+  margin: 0 0 3px;
+}
+.editor .btn,
+.rally .create {
+  justify-content: center;
+  cursor: pointer;
+}
+.rally .create {
+  flex: none;
+  padding: 0 21px;
+  height: 55px;
+  border-radius: 13px;
+}
+.searchrow {
+  gap: 14px;
+}
+.searchrow .finder {
+  flex: 1;
+  min-width: 0;
+}
+.choices,
+.tools {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.choices button,
+.tools button,
+.tools a {
+  border: 1px solid #dce0e5;
+  padding: 8px 13px;
+  border-radius: 10px;
+  font-weight: 650;
+  background: white;
+  font-size: 14px;
+}
+.choices button[aria-pressed="true"],
+.tools button:first-child {
+  border-color: #ffc9ac;
+  background: #fff3ea;
+  color: #be410b;
+}
+.editor label:not(.btn) {
+  display: block;
+  margin-top: 13px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.rally .editor :is(input:not([type="file"]), textarea, select) {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #d8dee6;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 9px 11px;
+  font: 500 16px/1.5 var(--font-body);
+  background: white;
+}
+.editor textarea {
+  resize: vertical;
+}
+.editor .actions {
+  margin-top: 18px;
+}
+.editor [role="alert"],
+.rally [role="alert"] {
+  color: #ad3008;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.editor .pair > * {
+  min-width: 0;
+}
+.editor .block,
+.rally .multiline {
+  white-space: pre-wrap;
+}
+.editor .note {
+  font-size: 13px;
+  color: #636e79;
+}
+.editor .notice {
+  gap: 12px;
+}
+.editor .notice button {
+  color: #b43212;
+  white-space: nowrap;
+}
+.editor a {
+  text-decoration: underline;
+}
+.editor .art img {
+  object-fit: cover;
+  height: 100%;
+  width: 100%;
+}
+.editor .art {
+  border-radius: 12px;
+}
+.editor .errorbox {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0;
+}
+.editor .tools {
+  margin-bottom: 0;
+}
+.editor label.btn:focus-within {
+  outline: 2px solid #ff631f;
+}
+.rally .bar {
+  gap: 17px;
+}
+.rally .bar nav {
+  gap: 24px;
+}
+.rally .titleLine button {
+  text-wrap: balance;
+}
+.rally .meta {
+  white-space: pre-line;
+}
+.rally .tags {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 845px) {
+  .rally .bar nav {
+    gap: 12px;
+  }
+  .rally .bar {
+    gap: 9px;
+  }
+  .rally .bar .temp svg:last-child {
+    display: none;
+  }
+  .rally .bar nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 720px) {
+  .rally .bar {
+    gap: 0 8px;
+  }
+  .bar .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .rally .create {
+    height: 48px;
+    font-size: 14px;
+    padding: 0 10px;
+    gap: 3px;
+  }
+  .searchrow {
+    gap: 8px;
+  }
+  .searchrow .finder {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .searchrow .finder input {
+    font-size: 14px;
+  }
+  .searchrow .finder svg {
+    width: 19px;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .editor .actions {
+    flex-wrap: wrap;
+  }
+  .editor .btn {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .identity {
+    gap: 9px;
+  }
+  .identity .avatar {
+    width: 52px;
+    height: 52px;
+  }
+  .tools button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+}
+@media (max-width: 370px) {
+  .bar .brand {
+    font-size: 18px;
+  }
+  .bar .temp {
+    padding: 4px;
+  }
+  .bar .temp svg {
+    display: none;
+  }
+  .rally .bar nav {
+    gap: 4px;
+  }
+  .rally .bar nav button {
+    font-size: 13px;
+  }
+}
+.editor .missing {
+  font-weight: 500;
+  color: #b84510;
+  font-size: 12px;
+}
+.editor summary {
+  font-weight: 730;
+  overflow-wrap: anywhere;
+}
+.editor button:disabled {
+  cursor: progress;
+}
+.rally .editor input[type="datetime-local"] {
+  appearance: none;
+}
+.rally .editor .choices {
+  gap: 6px;
+}
+.rally .editor .choices button {
+  padding: 9px 11px;
+}
+.rally .editor strong {
+  user-select: text;
+}
+.rally .cards .meta,
+.rally .cards .tags {
+  max-height: 3.1em;
+  overflow: hidden;
+}
+.rally .cards .meta {
+  align-items: flex-start;
+}
+.rally .cards .meta svg {
+  margin-top: 2px;
+}
+.rally .cards .tags {
+  max-height: 3.7em;
+}
+.rally .editor .notice {
+  overflow-wrap: anywhere;
+}
+.editor .notice svg {
+  flex: none;
+}
+.rally .editor h2 {
+  line-height: 1.35;
+}
+.rally .editor .pair input {
+  max-width: 100%;
+}
+.rally .editor .btn {
+  white-space: nowrap;
+}
+.rally .editor .block strong {
+  overflow-wrap: anywhere;
+}
+.rally .nearby{display:flex;gap:9px;align-items:center;padding:12px 15px;background:#fff2e9;color:#983608;border-radius:12px;margin:-3px 0 17px;font-size:14px;font-weight:650}
+.nearby svg,.distance,.nearby button{flex:none}
+.nearby button,.nearby a{text-decoration:underline;text-underline-offset:3px}
+.nearby button{margin-left:auto}
+.nearby p{font-size:13px;font-weight:500}
+.distance{color:#ca440c;white-space:nowrap}
+.meeting-map{height:250px;border-radius:12px;isolation:isolate;position:relative;margin-bottom:9px;z-index:0}
+.rally .meeting-map a{color:#143446;text-decoration:none}
+.rally .meeting-map .leaflet-control-attribution{font-size:10px}
+@media(max-width:480px){.rally .nearby{padding:11px;font-size:13px;gap:6px}.meeting-map{height:212px}}
