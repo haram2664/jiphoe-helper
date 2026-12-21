@@ -1,5 +1,6 @@
+import { KoreanDate } from "./KoreanDate";
 import { useState } from "react";
-import { MeetingPoint } from "./MeetingPoint";
+import { PlaceField } from "./PlaceField";
 import {
   blank,
   validLink,
@@ -12,7 +13,8 @@ import {
   type Draft,
 } from "./community";
 import type { Rally } from "./events";
-export { Filing } from "./Filing";
+import { Filing } from "./Filing";
+export { Filing };
 type Props = {
   open: (n: number, event?: number) => void;
   e?: Rally;
@@ -31,8 +33,8 @@ export function Editor({ e, open, load }: Props) {
     [busy, D] = useState(false),
     [error, E] = useState(""),
     [preview, P] = useState(false),
-    [saved, S] = useState(false),
-    [mapOpen, showMap] = useState(false);
+    [filing, showFiling] = useState(false),
+    [saved, S] = useState(false);
   function update(p: Partial<Draft>) {
     set({ ...d, ...p });
     S(false);
@@ -45,6 +47,17 @@ export function Editor({ e, open, load }: Props) {
     type = "text",
     max = 100,
   ) {
+    if (type === "datetime-local")
+      return (
+        <KoreanDate
+          name={k}
+          label={label}
+          value={d[k]}
+          onChange={(v) => update({ [k]: v })}
+          required={required}
+          time
+        />
+      );
     const props = {
       name: k,
       required,
@@ -101,6 +114,20 @@ export function Editor({ e, open, load }: Props) {
       D(false);
     }
   }
+  if (filing)
+    return (
+      <>
+        <div className="tools">
+          <button onClick={() => showFiling(false)}>
+            ‹ 미리보기로 돌아가기
+          </button>
+        </div>
+        <Filing
+          e={{ custom: d }}
+          representative={d.kind === "단체" ? rep : ""}
+        />
+      </>
+    );
   if (preview)
     return (
       <div className="editor">
@@ -139,6 +166,17 @@ export function Editor({ e, open, load }: Props) {
               {x}
             </p>
           ))}
+        <div className="tools">
+          <button
+            type="button"
+            onClick={(ev) => {
+              showFiling(true);
+              ev.currentTarget.closest("dialog")?.scrollTo(0, 0);
+            }}
+          >
+            신고 서류 자동 작성
+          </button>
+        </div>
         {error && <p role="alert">{error}</p>}
         <div className="actions">
           <button className="btn" onClick={() => P(false)}>
@@ -243,19 +281,11 @@ export function Editor({ e, open, load }: Props) {
         {field("start", "시작", true, "datetime-local")}
         {field("end", "종료", true, "datetime-local")}
       </div>
-      {field("place", "집결 장소", true)}
-      <details open={mapOpen} onToggle={(e) => showMap(e.currentTarget.open)}>
-        <summary>
-          집결지 위치 {d.pin ? "지정 완료 · 수정" : "지정하기 · 선택"}
-        </summary>
-        <p className="note">
-          지도를 확대해 집결지를 눌러 주세요. 선택한 지점은 공개되며 위치순
-          정렬에 사용돼요.
-        </p>
-        {mapOpen && (
-          <MeetingPoint pin={d.pin} onChange={(pin) => update({ pin })} />
-        )}
-      </details>
+      <PlaceField
+        place={d.place}
+        pin={d.pin}
+        change={(place, pin) => update({ place, pin })}
+      />
       {field("expected", "예상 인원(명)", true, "number")}
       {field("goal", "개최 목적", true, "area", 240)}
       {field("tags", "태그 · 띄어쓰기로 구분")}
@@ -268,12 +298,12 @@ export function Editor({ e, open, load }: Props) {
         {field("response", "후창", !!d.call, "text", 30)}
       </div>
       {field("songTitle", "노래 제목", false, "text", 100)}
-      {field("songUrl", "노래 링크 (https://)", !!d.songTitle, "url", 800)}
+      {field("songUrl", "노래 링크 (선택)", false, "url", 800)}
       {field("facilities", "편의시설과 교통 안내", false, "area", 700)}
       {field("notice", "고정 공지", false, "area", 600)}
       <p className="note">
-        임시 글과 주최 권한은 이 브라우저에만 남아요. 등록 후 상세 화면에서
-        신고서를 작성할 수 있어요.
+        임시 글과 주최 권한은 이 브라우저에만 남아요. 미리보기에서 신고 서류를
+        자동으로 작성할 수 있어요.
       </p>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
@@ -485,24 +515,20 @@ export function Parties({
                   onChange={(x) => A(x.target.value)}
                 />
               </label>
-              <label>
-                만날 시간
-                <input
-                  required
-                  type="datetime-local"
-                  value={meet}
-                  onChange={(x) => M(x.target.value)}
-                />
-              </label>
-              <label>
-                만날 장소
-                <input
-                  required
-                  value={place}
-                  maxLength={140}
-                  onChange={(x) => P(x.target.value)}
-                />
-              </label>
+              <KoreanDate
+                name="meet"
+                label="만날 시간"
+                value={meet}
+                onChange={M}
+                required
+                time
+              />
+              <PlaceField
+                map={false}
+                label="만날 장소"
+                place={place}
+                change={P}
+              />
             </>
           ) : (
             <label>

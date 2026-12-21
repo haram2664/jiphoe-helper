@@ -1,3 +1,4 @@
+import { places } from "./places";
 import community, { exists } from "./community";
 // /api 는 여기서, 나머지 화면은 정적 파일(ASSETS)이 처리한다.
 import { Hono } from "hono";
@@ -13,6 +14,7 @@ app.use("*", async (c, next) => {
 app.get("/health", (c) => c.json({ ok: true }));
 
 app.route("/community", community);
+app.get("/places", places);
 
 app.get("/attendance", async (c) =>
   c.json(

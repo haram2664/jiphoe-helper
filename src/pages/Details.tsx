@@ -140,7 +140,7 @@ function Songs({ e }: { e: Rally }) {
           {e.songTitle || "노래 듣기"} ↗
         </a>
       ) : (
-        <p>등록된 노래가 없어요.</p>
+        <p>{e.songTitle || "등록된 노래가 없어요."}</p>
       )}
       <dialog className="board" ref={dialog}>
         <button

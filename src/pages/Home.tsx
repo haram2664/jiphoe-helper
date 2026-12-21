@@ -64,6 +64,37 @@ function Popup({
   return (
     <dialog
       ref={ref}
+      lang="ko"
+      onInvalidCapture={(event) => {
+        const el = event.target;
+        if (!(
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLSelectElement ||
+          el instanceof HTMLTextAreaElement
+        ))
+          return;
+        if (el.classList.contains("date-guard")) return;
+        const v = el.validity;
+        el.setCustomValidity(
+          v.valueMissing
+            ? "필수 항목을 입력하거나 선택해 주세요."
+            : v.typeMismatch
+              ? "입력 형식을 확인해 주세요."
+              : v.rangeUnderflow || v.rangeOverflow
+                ? "허용된 범위의 숫자를 입력해 주세요."
+                : "입력한 내용을 확인해 주세요.",
+        );
+        setTimeout(() => el.setCustomValidity(""), 0);
+      }}
+      onInputCapture={(event) => {
+        const el = event.target;
+        if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLSelectElement ||
+          el instanceof HTMLTextAreaElement
+        )
+          el.setCustomValidity("");
+      }}
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();

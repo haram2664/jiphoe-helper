@@ -84,7 +84,6 @@ api.post("/save", async (c) => {
     !d.place ||
     (d.pin && !parsePin(d.pin)) ||
     (d.songUrl && !validLink(d.songUrl)) ||
-    (d.songTitle && !d.songUrl) ||
     !d.goal ||
     !date(d.start) ||
     !date(d.end) ||
