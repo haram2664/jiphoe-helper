@@ -17,7 +17,7 @@ export async function exists(db: D1Database, id: number, active = false) {
   if (!Number.isSafeInteger(id) || id <= 100) return false;
   const condition = active ? " AND json_extract(data,'$.closed')=0" : "";
   return !!(await db
-    .prepare(`SELECT id FROM rallies WHERE id=?${condition}`)
+    .prepare(`SELECT id FROM public_rallies WHERE id=?${condition}`)
     .bind(id - 100)
     .first());
 }
@@ -27,7 +27,7 @@ api.get("/", async (c) => {
   const [entries, parties, members] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
-        "SELECT id+100 id,data,owner=? mine FROM rallies ORDER BY id DESC",
+        "SELECT id+100 id,data,owner=? mine FROM public_rallies ORDER BY id DESC",
       )
       .bind(me),
     db
@@ -43,7 +43,7 @@ api.get("/", async (c) => {
   ]);
   return c.json({
     login: c.get("login"),
-    ...(await board(db, me)),
+    ...(await board(db, me, new Set(entries.results.map((r) => Number(r.id))))),
     entries: entries.results.map((x) => ({
       id: x.id,
       mine: !!x.mine,

@@ -4,12 +4,12 @@ import type { Env } from "./account";
 import { bad, clean, rateLimited } from "./lib";
 import { kst, slots, type Draft } from "../src/fields";
 import { review } from "./review";
-export async function board(db: D1Database, me: string) {
+export async function board(db: D1Database, me: string, visible: Set<number>) {
   const result = await db.batch<Record<string, unknown>>(
     [
       "SELECT event FROM attendance WHERE ticket=?",
       "SELECT event FROM bookmarks WHERE person=?",
-      `SELECT i.id,owner=? mine,title,body,demand FROM initiatives i WHERE kind='claim' AND (owner=? OR EXISTS(SELECT 1 FROM rallies WHERE CAST(json_extract(data,'$.claim') AS INTEGER)=i.id))`,
+      `SELECT i.id,owner=? mine,title,body,demand FROM initiatives i WHERE kind='claim' AND (owner=? OR EXISTS(SELECT 1 FROM public_rallies WHERE CAST(json_extract(data,'$.claim') AS INTEGER)=i.id))`,
       `SELECT s.id,s.event,body,count(b.person) total,coalesce(max(b.person=?),0) voted FROM slogans s LEFT JOIN ballots b ON b.slogan=s.id GROUP BY s.id ORDER BY s.id`,
       "SELECT event,slot,count(*) total,max(person=?) mine FROM shifts GROUP BY event,slot",
       "SELECT * FROM stages",
@@ -34,7 +34,11 @@ export async function board(db: D1Database, me: string) {
     verification,
     supported,
     attendance,
-  ] = result.map((r) => r.results);
+  ] = result.map((r) =>
+    r.results.filter(
+      (row) => !("event" in row) || visible.has(Number(row.event)),
+    ),
+  );
   return {
     totals: Object.fromEntries(
       attendance.map((row) => [String(row.event), row.total]),
@@ -89,7 +93,7 @@ api.post("/act", async (c) => {
     return ok();
   }
   const row = await db
-    .prepare("SELECT data,owner FROM rallies WHERE id=?")
+    .prepare("SELECT data,owner FROM public_rallies WHERE id=?")
     .bind(id - 100)
     .first<{ data: string; owner: string }>();
   if (!row) return bad(c, "집회를 찾을 수 없어요.");

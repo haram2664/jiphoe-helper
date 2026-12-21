@@ -9,6 +9,7 @@ import {
   Plus,
   Search,
   Share2,
+  ShieldCheck,
   UserRound,
   UsersRound,
 } from "lucide-react";
@@ -69,6 +70,7 @@ export function MenuPanel() {
       data.login ? LogOut : UserRound,
       30,
     ],
+    ["전체 관리자", ShieldCheck, 39],
   ] as const;
   return (
     <div className="drawer">

@@ -341,3 +341,27 @@
 .rally .program .turn label {
   margin-top: 12px;
 }
+.admin-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.admin-panel h2 svg {
+  color: #c94a0d;
+}
+.admin-panel form {
+  display: grid;
+  gap: 18px;
+}
+.admin-panel section {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.admin-panel section p {
+  margin: 6px 0;
+  line-height: 1.7;
+}
+.admin-panel section button {
+  margin-top: 10px;
+}

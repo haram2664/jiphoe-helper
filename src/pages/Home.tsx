@@ -41,6 +41,7 @@ import "./civic.css";
 import { Profile, Avatar } from "./Profile";
 import { profile, request, formatDate, type Community } from "./community";
 import { Editor, Parties, Filing } from "./Manage";
+import { Admin } from "./Admin";
 import { readTab, writeTab } from "./workspace";
 const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "직접입력"],
   icons = [
@@ -171,7 +172,7 @@ export default function Home() {
   const sequence = useRef(0);
   const reading = useRef(false);
   const restoreTop = useRef(0);
-  const editing = [22, 23, 24, 25, 30, 38].includes(modal);
+  const editing = [22, 23, 24, 25, 30, 38, 39].includes(modal);
   const pause = useRef(false);
   pause.current = editing;
   useEffect(() => {
@@ -672,6 +673,8 @@ export default function Home() {
           >
             {modal === 38 ? (
               <Result />
+            ) : modal === 39 ? (
+              <Admin />
             ) : modal === 29 ? (
               <MenuPanel />
             ) : modal === 30 ? (

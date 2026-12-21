@@ -42,7 +42,7 @@ api.post("/support", async (c) => {
     const event = Number(b.event);
     if (!Number.isInteger(event)) return bad(c, "집회를 확인해 주세요.");
     const row = await db
-      .prepare("SELECT data,owner FROM rallies WHERE id=?")
+      .prepare("SELECT data,owner FROM public_rallies WHERE id=?")
       .bind(event - 100)
       .first<{ data: string; owner: string }>();
     if (!row) return bad(c, "집회를 찾지 못했어요.");
