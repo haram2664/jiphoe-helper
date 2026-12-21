@@ -379,25 +379,20 @@
   }
 }
 .first-rally {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: clamp(280px, 27vw, 350px);
-  padding: 48px 5%;
+  justify-content: space-between;
+  padding: clamp(32px, 4vw, 56px) 7%;
   border-radius: 22px;
-  overflow: hidden;
-  background: #272344;
-  color: white;
+  background: #fff2e8;
+  color: #202a40;
+  gap: 12px;
 }
-.first-rally:before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 31%;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #272344 0%, #272344ed 3%, #27234400 40%),
-    url("/r0.webp") center / cover no-repeat;
+.rally-call {
+  width: 26%;
+  max-width: 225px;
+  flex: none;
+  margin-right: 5%;
 }
 .first-rally h2 {
   font-size: clamp(24px, 2.2vw, 34px);
@@ -407,7 +402,7 @@
 }
 .first-rally p {
   margin: 9px 0 28px;
-  color: #efebfa;
+  color: #515867;
   font-size: 16px;
   line-height: 1.7;
 }
@@ -428,39 +423,24 @@
   font-weight: 500;
   color: #616977;
 }
-@media (max-width: 900px) {
-  .first-rally:before {
-    left: 34%;
-  }
-  .first-rally p {
-    max-width: 240px;
-  }
-  .first-rally h2 {
-    max-width: 290px;
-  }
-}
 @media (max-width: 620px) {
   .first-rally {
-    display: block;
-    min-height: 0;
-    padding: 29px 15px max(156px, 40vw);
+    flex-direction: column-reverse;
     text-align: center;
+    padding: 26px 16px 30px;
+    gap: 10px;
   }
-  .first-rally:before {
-    inset: auto 0 0;
-    height: max(166px, 43vw);
-    background:
-      linear-gradient(#272344, transparent 31%),
-      url("/r0.webp") center bottom / cover no-repeat;
+  .rally-call {
+    width: 105px;
+    margin: 0;
   }
   .first-rally h2 {
     font-size: 22px;
-    margin: auto;
   }
   .first-rally p {
     font-size: 14px;
-    max-width: none;
-    margin: 8px auto 18px;
+    margin: 7px auto 20px;
+    text-wrap: balance;
   }
   .first-rally .btn {
     margin: auto;
@@ -563,7 +543,7 @@
   border-radius: 50%;
   pointer-events: none;
 }
-.place-field:has(.point-ok) .meeting-map:after {
+.place-field[data-pinned="true"] .meeting-map:after {
   display: none;
 }
 @media (max-width: 420px) {

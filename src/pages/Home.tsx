@@ -1,3 +1,15 @@
+import { Candles, RallyCall } from "./RallyIcons";
+import { Result } from "./Support";
+import {
+  Civic,
+  MenuPanel,
+  Account,
+  Timeline,
+  Candle,
+  LinkTools,
+} from "./Civic";
+import { Menu } from "lucide-react";
+import { kst, slots, categories } from "../fields";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   Plus,
@@ -16,7 +28,6 @@ import {
   CalendarDays,
   MapPin,
   Megaphone,
-  UsersRound,
   X,
   ChevronRight,
 } from "lucide-react";
@@ -26,10 +37,13 @@ import { distanceText, meters, useNearby } from "./nearby";
 import Details from "./Details";
 import "./rally.css";
 import "./community.css";
+import "./civic.css";
 import { Profile, Avatar } from "./Profile";
 import { profile, request, formatDate, type Community } from "./community";
 import { Editor, Parties, Filing } from "./Manage";
-const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "기타"],
+import { Admin } from "./Admin";
+import { readTab, writeTab } from "./workspace";
+const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "직접입력"],
   icons = [
     LayoutGrid,
     Landmark,
@@ -39,27 +53,22 @@ const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "�
     Leaf,
     Ellipsis,
   ],
-  pages = ["집회 찾기", "참여 집회", "저장한 집회", "내 파티"];
-function read(key: string): number[] {
-  return (JSON.parse(localStorage.getItem(key) || "[]") as number[]).filter(
-    (id) => id > 100,
-  );
-}
-function toggle(key: string, arr: number[], id: number) {
-  const next = arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
-  localStorage.setItem(key, JSON.stringify(next));
-  return next;
-}
+  pages = ["집회 찾기", "내 일정", "저장한 집회", "내 파티"];
 function Popup({
   children,
   close,
+  protect,
+  restoreTop,
 }: {
   children: ReactNode;
   close: () => void;
+  protect: boolean;
+  restoreTop: number;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
+    if (ref.current && restoreTop) ref.current.scrollTop = restoreTop;
   }, []);
   return (
     <dialog
@@ -97,7 +106,7 @@ function Popup({
       }}
       onCancel={close}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!protect && e.target === ref.current) close();
       }}
     >
       <div className="inside">
@@ -113,25 +122,42 @@ export default function Home() {
   const [page, P] = useState(0),
     [cat, C] = useState(0),
     [q, Q] = useState(""),
-    [sort, S] = useState("일정순"),
-    [saved, B] = useState(() => read("saved")),
-    [joined, J] = useState(() => read("joined")),
-    [totals, T] = useState<Record<number, number>>({}),
+    [sort, S] = useState("추천순"),
     [modal, M] = useState(-1),
     [busy, D] = useState(false),
     [error, E] = useState(""),
     [seen, V] = useState(localStorage.getItem("lastActivity") || ""),
     [status, state] = useState<"loading" | "error" | "ready">("loading");
-  const [data, setData] = useState<Community>({ entries: [], parties: [] }),
+  const [data, setData] = useState<Community>({
+      entries: [],
+      totals: {},
+      parties: [],
+      login: "",
+      posts: [],
+      saved: [],
+      joined: [],
+      slogans: [],
+      stages: [],
+      programs: [],
+      supported: [],
+      verified: 0,
+      times: [],
+    }),
     [target, setTarget] = useState<number>();
+  const { saved, joined } = data,
+    initial = useRef(true),
+    [custom, customize] = useState("");
   const all: Rally[] = [
     ...data.entries.map(({ id, data: d, mine }) => ({
       ...d,
+      mode: d.mode === "대중집회" ? "일반 집회" : d.mode,
       id,
       mine,
       custom: d,
 
-      art: ["정치", "환경", "노동", "스포츠", "기업", "기타"].indexOf(d.cat),
+      art: ["정치", "환경", "노동", "스포츠", "기업"].includes(d.cat)
+        ? ["정치", "환경", "노동", "스포츠", "기업"].indexOf(d.cat)
+        : 5,
 
       date: formatDate(d.start, d.end),
       tags: d.tags || d.kind + "주최",
@@ -144,70 +170,164 @@ export default function Home() {
     activity.map((e) => [e.id, e.notice, e.closed, e.start, e.place, e.mine]),
   );
   const sequence = useRef(0);
-  async function load() {
+  const reading = useRef(false);
+  const restoreTop = useRef(0);
+  const editing = [22, 23, 24, 25, 30, 38, 39].includes(modal);
+  const pause = useRef(false);
+  pause.current = editing;
+  useEffect(() => {
+    if (status !== "ready") return;
+    restoreTop.current = 0;
+    const save = () =>
+      writeTab("rallyScreen", {
+        login: data.login,
+        page,
+        cat,
+        q,
+        sort,
+        custom,
+        modal,
+        target,
+        top: document.querySelector("dialog[open]")?.scrollTop || 0,
+      });
+    save();
+    window.addEventListener("pagehide", save);
+    return () => window.removeEventListener("pagehide", save);
+  }, [status, data.login, page, cat, q, sort, custom, modal, target]);
+  async function load(background = false) {
+    if (background && reading.current) return;
+    reading.current = true;
     const n = ++sequence.current;
     try {
       const latest = await request<Community>("");
-      if (sequence.current === n) {
+      if (sequence.current === n && !(background && pause.current)) {
+        const previous = sessionStorage.getItem("account");
+        if (previous && previous !== latest.login) {
+          M(-1);
+          P(0);
+        }
+        sessionStorage.setItem("account", latest.login);
         setData(latest);
+        if (initial.current) {
+          initial.current = false;
+          const q = new URLSearchParams(window.location.search),
+            r = Number(q.get("rally")),
+            post = Number(q.get("post"));
+          if (q.has("support") || q.has("pass")) M(38);
+          else if (latest.entries.some((e) => e.id === r)) M(r);
+          else if (post) E("더 이상 제공하지 않는 링크예요.");
+          else if (r) E("해당 집회를 찾을 수 없어요.");
+          else {
+            const last = readTab<{
+              login: string;
+              page: number;
+              cat: number;
+              q: string;
+              sort: string;
+              custom: string;
+              modal: number;
+              target?: number;
+              top: number;
+            } | null>("rallyScreen", null);
+            if (last && last.login === latest.login) {
+              P(last.page);
+              C(last.cat);
+              Q(last.q);
+              S(last.sort);
+              customize(last.custom);
+              const focus = latest.entries.find((e) => e.id === last.target);
+              const valid =
+                latest.entries.some((e) => e.id === last.modal) ||
+                (latest.login &&
+                  (last.modal === 22 ||
+                    (last.modal === 23 && (!last.target || focus?.mine)) ||
+                    (last.modal === 24 && (!last.target || focus)) ||
+                    (last.modal === 25 && focus?.mine) ||
+                    (last.modal === 37 && focus)));
+              if (valid) {
+                restoreTop.current = last.top;
+                setTarget(last.target);
+                M(last.modal);
+              }
+            }
+          }
+        }
         state("ready");
       }
     } catch {
       if (sequence.current === n) state("error");
+    } finally {
+      if (sequence.current === n) reading.current = false;
     }
   }
   function open(id: number, event?: number) {
+    if (!data.login && [22, 23, 24, 25, 33, 34, 36, 37].includes(id)) id = 30;
+    if (id !== 38 && new URLSearchParams(window.location.search).has("rally"))
+      history.replaceState(history.state, "", window.location.pathname);
     setTarget(event);
     M(id);
     E("");
   }
-  async function refresh() {
-    try {
-      const data: { event: number; total: number }[] = await (
-        await fetch("/api/attendance")
-      ).json();
-      T(Object.fromEntries(data.map((x) => [x.event, x.total])));
-      E((previous) =>
-        previous === "참여 인원을 불러오지 못했어요." ? "" : previous,
-      );
-    } catch {
-      E("참여 인원을 불러오지 못했어요.");
-    }
-  }
   useEffect(() => {
-    void load();
-    void refresh();
+    void load(true);
+    const update = () => {
+      if (!document.hidden && !pause.current) void load(true);
+    };
+    window.addEventListener("online", update);
+    document.addEventListener("visibilitychange", update);
     const t = setInterval(() => {
-      if (document.hidden) return;
-      void refresh();
-      void load();
+      if (document.hidden || pause.current) return;
+      void load(true);
     }, 5000);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", update);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, []);
-  const count = (e: Rally) => totals[e.id] || 0;
+  const count = (e: Rally) => data.totals[e.id] || 0;
   const nearby = sort === "위치순";
   const location = useNearby(nearby);
   const distances = new Map(all.map((e) => [e.id, meters(e, location.point)]));
   const distance = (e: Rally) => distances.get(e.id) ?? Infinity;
+  const interests = data.login ? profile().interests : [],
+    active = (e: Rally) => !e.closed && e.end > kst(),
+    matches = (e: Rally) => interests.includes(e.cat);
+  const score = (e: Rally) =>
+    (active(e) ? 100 : 0) +
+    (matches(e) ? 15 : 0) +
+    Math.min(6, Math.log2(count(e) + 1)) +
+    7 /
+      (1 + Math.max(0, Date.parse(e.start + "+09:00") - Date.now()) / 86400000);
   const list = all
     .filter(
       (e) =>
         (page === 0 || (page === 1 ? joined : saved).includes(e.id)) &&
-        (!cat || e.cat === cats[cat]) &&
+        (!cat ||
+          (cat === 6
+            ? !custom.trim()
+              ? !categories.slice(0, 5).includes(e.cat)
+              : e.cat.includes(custom.trim())
+            : e.cat === cats[cat])) &&
         Object.values(e)
           .join(" ")
           .replace(/[#\s]/g, "")
           .includes(q.replace(/[#\s]/g, "")),
     )
     .sort((a, b) =>
-      sort === "참여순"
-        ? count(b) - count(a)
-        : nearby && distance(a) !== distance(b)
-          ? distance(a) - distance(b)
-          : a.start.localeCompare(b.start),
+      sort === "추천순"
+        ? (interests.length
+            ? score(b) - score(a)
+            : Number(active(b)) - Number(active(a))) ||
+          a.start.localeCompare(b.start)
+        : sort === "참여순"
+          ? count(b) - count(a)
+          : nearby && distance(a) !== distance(b)
+            ? distance(a) - distance(b)
+            : a.start.localeCompare(b.start),
     );
-  const temp = (36.5 + joined.length * 0.5).toFixed(1);
   function change(i: number) {
+    if (i && !data.login) return open(30);
     P(i);
     C(0);
     Q("");
@@ -215,22 +335,17 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
   async function join(id: number) {
+    if (!data.login) return open(30);
     D(true);
     E("");
     try {
-      const key = "ticket" + id,
-        ticket = localStorage.getItem(key) || crypto.randomUUID();
-      localStorage.setItem(key, ticket);
-      const res = await fetch("/api/attendance/" + id, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticket, join: !joined.includes(id) }),
-      });
-      if (!res.ok) throw Error();
-      J(toggle("joined", joined, id));
-      await refresh();
-    } catch {
-      E("처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      await request("/attendance/" + id, { join: !joined.includes(id) });
+      await load();
+    } catch (err) {
+      E(
+        (err as Error).message ||
+          "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       D(false);
     }
@@ -240,7 +355,12 @@ export default function Home() {
       <button
         className={"save " + (saved.includes(id) ? "marked" : "")}
         aria-label={saved.includes(id) ? "저장 취소" : "집회 저장"}
-        onClick={() => B(toggle("saved", saved, id))}
+        onClick={() => {
+          if (!data.login) return open(30);
+          void request("/act", { kind: "save", id, on: !saved.includes(id) })
+            .then(() => load())
+            .catch((e) => E(e.message));
+        }}
       >
         <Bookmark
           size={19}
@@ -250,15 +370,21 @@ export default function Home() {
     );
   }
   function action(e: Rally) {
+    if (["개인 집회", "1인 시위"].includes(e.mode))
+      return (
+        <button className="btn primary" onClick={() => open(37, e.id)}>
+          {joined.includes(e.id) ? "시간 변경" : "시간 선택"}
+        </button>
+      );
     return (
       <button
         className={"btn primary " + (joined.includes(e.id) ? "joined" : "")}
-        disabled={busy || !!(e.custom?.closed && !joined.includes(e.id))}
+        disabled={busy || (!active(e) && !joined.includes(e.id))}
         onClick={() => join(e.id)}
       >
         {joined.includes(e.id)
           ? "참여 취소"
-          : e.custom?.closed
+          : !active(e)
             ? "모집 마감"
             : "참여하기"}
       </button>
@@ -266,326 +392,412 @@ export default function Home() {
   }
   const people = (e: Rally) => (
     <span className="people">
-      <UsersRound size={17} />
-      <b>{count(e).toLocaleString()}명</b> 참여 중
+      <Candle n={count(e)} />
+      <b>{count(e).toLocaleString()}명</b> 참여 · 촛불 {count(e)}개
     </span>
   );
   return (
-    <div className="rally">
-      <a href="#main" className="skip">
-        본문 바로가기
-      </a>
-      <header>
-        <div className="wrap bar">
-          <button className="brand" onClick={() => change(0)}>
-            <img src="/candle.svg" alt="" />
-            집회도우미
-          </button>
-          <nav>
-            {pages.map((v, i) => (
-              <button
-                key={v}
-                className={page === i ? "on" : ""}
-                onClick={() => (i === 3 ? open(24) : change(i))}
-              >
-                {v}
-              </button>
-            ))}
-          </nav>
-          <button className="temp" onClick={() => M(20)}>
-            <Flame size={21} fill="#ff711e" /> {temp}°C{" "}
-            <ChevronRight size={15} />
-          </button>
-          <button
-            className={
-              "bell " + (activity.length && seen !== signature ? "dot" : "")
-            }
-            aria-label="알림"
-            onClick={() => {
-              M(21);
-              V(signature);
-              localStorage.setItem("lastActivity", signature);
-            }}
-          >
-            <Bell size={23} />
-          </button>
-          <button aria-label="내 프로필" onClick={() => open(22)}>
-            <Avatar photo={profile().photo} />
-          </button>
-        </div>
-      </header>
-      <main id="main" className="wrap">
-        <div className="searchrow">
-          <div className="finder">
-            <Search size={23} />
-            <input
-              name="q"
-              autoComplete="off"
-              type="search"
-              aria-label="집회 검색"
-              value={q}
-              onChange={(e) => Q(e.target.value)}
-              placeholder="집회명, 장소, 주최, 키워드 검색"
-            />
-          </div>
-          <button className="btn primary create" onClick={() => open(23)}>
-            <Plus size={18} />
-            집회 만들기
-          </button>
-        </div>
-        <div className="cats">
-          {cats.map((v, i) => {
-            const Icon = icons[i];
-            return (
-              <button key={v} aria-pressed={cat === i} onClick={() => C(i)}>
-                <Icon size={17} />
-                {v}
-              </button>
-            );
-          })}
-        </div>
-        <div className="heading">
-          <h1>
-            {q ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
-            <em>{list.length}</em>
-          </h1>
-
-          <label>
-            <select
-              aria-label="정렬"
-              value={sort}
-              onChange={(e) => S(e.target.value)}
+    <Civic.Provider value={{ data, open, change, load, target, modal }}>
+      <div className="rally">
+        <a href="#main" className="skip">
+          본문 바로가기
+        </a>
+        <header>
+          <div className="wrap bar">
+            <button
+              className="hamb"
+              aria-label="메뉴 열기"
+              aria-expanded={modal === 29}
+              onClick={() => open(29)}
             >
-              <option>일정순</option>
-              <option>위치순</option>
-              <option>참여순</option>
-            </select>
-            <ChevronDown size={16} />
-          </label>
-        </div>
-        {nearby && (
-          <div className="nearby" role="status">
-            <LocateFixed size={18} />
-            <div>
-              {location.error ||
-                (location.point
-                  ? "내 위치에서 가까운 순 · 직선거리 기준"
-                  : "현재 위치를 확인하고 있어요…")}
-              {location.error ? (
-                <>
-                  <p>현재는 일정순으로 표시해요.</p>
-                  {window.self !== window.top && (
-                    <a
-                      href={window.location.href}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      새 창에서 열기
-                    </a>
-                  )}
-                </>
-              ) : location.point &&
-                list.some((x) => !Number.isFinite(distance(x))) ? (
-                <p>위치가 등록되지 않은 집회는 맨 아래에 표시해요.</p>
-              ) : null}
-            </div>
-            {location.error ? (
-              <button onClick={location.retry}>다시 시도</button>
+              <Menu size={25} />
+            </button>
+            <button className="brand" onClick={() => change(0)}>
+              <img width="33" height="43" src="/candle.svg" alt="" />
+              집회도우미
+            </button>
+            <button className="temp" onClick={() => M(20)}>
+              <Flame size={21} fill="#ff711e" /> {joined.length}개{" "}
+              <ChevronRight size={15} />
+            </button>
+            <button
+              className={
+                "bell " + (activity.length && seen !== signature ? "dot" : "")
+              }
+              aria-label="알림"
+              onClick={() => {
+                M(21);
+                V(signature);
+                localStorage.setItem("lastActivity", signature);
+              }}
+            >
+              <Bell size={23} />
+            </button>
+            {data.login ? (
+              <button aria-label="내 프로필" onClick={() => open(22)}>
+                <Avatar />
+              </button>
             ) : (
-              <button onClick={() => S("일정순")}>위치 끄기</button>
+              <button className="signin" onClick={() => open(30)}>
+                로그인
+              </button>
             )}
           </div>
-        )}
-        <div className="cards">
-          {list.map((e) => (
-            <article key={e.id}>
-              <div className="art">
-                <button
-                  aria-label={e.title + " 상세 보기"}
-                  onClick={() => M(e.id)}
-                >
-                  <img
-                    loading={e.id > 2 ? "lazy" : "eager"}
-                    width="960"
-                    height="400"
-                    src={`/r${e.art}.webp`}
-                    alt=""
-                  />
-                </button>
-                <span>
-                  {e.cat}
-                  {e.mine ? " · 주최" : ""}
-                </span>
-                {save(e.id)}
-              </div>
-              <div className="copy">
-                <div className="titleLine">
-                  <button onClick={() => M(e.id)}>{e.title}</button>
-                  <small className="no">
-                    {e.closed ? "모집 마감" : "신고 미확인"}
-                  </small>
-                </div>
-                <div className="host">{e.host}</div>
-                <div className="tags">
-                  {e.tags.split(" ").map((x) => (
-                    <span key={x}>#{x}</span>
-                  ))}
-                </div>
-                <div className="meta">
-                  <CalendarDays />
-                  {e.date}
-                </div>
-                <div className="meta">
-                  <MapPin />
-                  {nearby && location.point && (
-                    <strong className="distance">
-                      {distanceText(distance(e))}
-                    </strong>
-                  )}
-                  {e.place}
-                </div>
-                <div className="meta">
-                  <Megaphone />
-                  {e.goal}
-                </div>
-                {people(e)}
-                <div className="actions">
-                  <button className="btn" onClick={() => M(e.id)}>
-                    세부정보
-                  </button>
-                  {action(e)}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-        {status === "error" ? (
-          <div className="nothing" role="alert">
-            집회 목록을 갱신하지 못했어요.
-            <button className="btn" onClick={() => void load()}>
-              다시 시도
+        </header>
+        <main id="main" className="wrap">
+          <div className="searchrow">
+            <div className="finder">
+              <Search size={23} />
+              <input
+                name="q"
+                autoComplete="off"
+                type="search"
+                aria-label="집회 검색"
+                value={q}
+                onChange={(e) => Q(e.target.value)}
+                placeholder="집회명, 장소, 주최, 키워드 검색"
+              />
+            </div>
+            <button
+              className="btn primary create"
+              disabled={status === "loading"}
+              onClick={() => open(23)}
+            >
+              <Plus size={18} />
+              집회 만들기
             </button>
           </div>
-        ) : status === "loading" ? (
-          <div className="nothing" role="status">
-            집회를 불러오는 중…
-          </div>
-        ) : (
-          !list.length &&
-          (page === 0 && !cat && !q ? (
-            <section className="first-rally">
-              <div>
-                <h2>아직 등록된 집회가 없어요</h2>
-                <p>함께할 사람들에게 집회 일정과 장소를 알려주세요.</p>
-                <button className="btn primary" onClick={() => open(23)}>
-                  <Plus size={19} />첫 집회 만들기
+          <div className="cats">
+            {cats.map((v, i) => {
+              const Icon = icons[i];
+              return (
+                <button key={v} aria-pressed={cat === i} onClick={() => C(i)}>
+                  <Icon size={17} />
+                  {v}
                 </button>
+              );
+            })}
+          </div>
+          {cat === 6 && (
+            <label className="finder">
+              분야 직접입력
+              <input
+                value={custom}
+                placeholder="분야명 검색"
+                onChange={(e) => customize(e.target.value)}
+              />
+            </label>
+          )}
+          <div className="heading">
+            <h1>
+              {q ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
+              <em>{list.length}</em>
+            </h1>
+
+            <label>
+              <select
+                aria-label="정렬"
+                value={sort}
+                onChange={(e) => S(e.target.value)}
+              >
+                <option>추천순</option>
+                <option>일정순</option>
+                <option>위치순</option>
+                <option>참여순</option>
+              </select>
+              <ChevronDown size={16} />
+            </label>
+          </div>
+          {nearby && (
+            <div className="nearby" role="status">
+              <LocateFixed size={18} />
+              <div>
+                {location.error ||
+                  (location.point
+                    ? "내 위치에서 가까운 순 · 직선거리 기준"
+                    : "현재 위치를 확인하고 있어요…")}
+                {location.error ? (
+                  <>
+                    <p>현재는 일정순으로 표시해요.</p>
+                    {window.self !== window.top && (
+                      <a
+                        href={window.location.href}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        새 창에서 열기
+                      </a>
+                    )}
+                  </>
+                ) : location.point &&
+                  list.some((x) => !Number.isFinite(distance(x))) ? (
+                  <p>위치가 등록되지 않은 집회는 맨 아래에 표시해요.</p>
+                ) : null}
               </div>
-            </section>
-          ) : (
-            <div className="nothing">
-              {q || cat
-                ? "조건에 맞는 집회가 없어요."
-                : page === 1
-                  ? "참여한 집회가 없어요."
-                  : "저장한 집회가 없어요."}
-              <button className="btn" onClick={() => change(0)}>
-                전체 집회 보기
+              {location.error ? (
+                <button onClick={location.retry}>다시 시도</button>
+              ) : (
+                <button onClick={() => S("일정순")}>위치 끄기</button>
+              )}
+            </div>
+          )}
+          <div className="cards">
+            {list.map((e) => (
+              <article key={e.id}>
+                <div className="art">
+                  <button
+                    aria-label={e.title + " 상세 보기"}
+                    onClick={() => M(e.id)}
+                  >
+                    <Candles count={count(e)} />
+                  </button>
+                  <span>
+                    {e.cat}
+                    {e.mine ? " · 주최" : ""}
+                  </span>
+                  {save(e.id)}
+                </div>
+                <div className="copy">
+                  <div className="titleLine">
+                    <button onClick={() => M(e.id)}>{e.title}</button>
+                    <small className="no">
+                      {e.closed ? "모집 마감" : "신고 미확인"}
+                    </small>
+                  </div>
+                  <div className="host">
+                    {e.mode} · {e.host}
+                  </div>
+                  {page === 0 && sort === "추천순" && active(e) && (
+                    <small className="why">
+                      {matches(e)
+                        ? "관심 분야와 일치"
+                        : interests.length && count(e) > 0
+                          ? "참여 인원과 일정 기준"
+                          : "가까운 일정 순"}
+                    </small>
+                  )}
+                  {page === 1 &&
+                    data.times
+                      .filter((t) => t.event === e.id && t.mine)
+                      .map((t) => {
+                        const s = slots(e)[t.slot];
+                        return (
+                          s && (
+                            <p className="why" key={t.slot}>
+                              {formatDate(s.start, s.end)}
+                            </p>
+                          )
+                        );
+                      })}
+                  <div className="tags">
+                    {e.tags.split(" ").map((x) => (
+                      <span key={x}>#{x}</span>
+                    ))}
+                  </div>
+                  <div className="meta">
+                    <CalendarDays />
+                    {e.date}
+                  </div>
+                  <div className="meta">
+                    <MapPin />
+                    {nearby && location.point && (
+                      <strong className="distance">
+                        {distanceText(distance(e))}
+                      </strong>
+                    )}
+                    {e.place}
+                  </div>
+                  <div className="meta">
+                    <Megaphone />
+                    {e.goal}
+                  </div>
+                  {people(e)}
+                  <div className="actions">
+                    <button className="btn" onClick={() => M(e.id)}>
+                      세부정보
+                    </button>
+                    {action(e)}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          {status === "error" ? (
+            <div className="nothing" role="alert">
+              집회 목록을 갱신하지 못했어요.
+              <button className="btn" onClick={() => void load()}>
+                다시 시도
               </button>
             </div>
-          ))
-        )}
-      </main>
-      {modal >= 0 && (
-        <Popup key={modal} close={() => M(-1)}>
-          {modal === 22 ? (
-            <Profile
-              open={open}
-              change={change}
-              joined={joined.length}
-              saved={saved.length}
-              data={data}
-            />
-          ) : modal === 23 ? (
-            <Editor e={focus} open={open} load={load} />
-          ) : modal === 24 ? (
-            <Parties e={focus} all={all} data={data} load={load} open={open} />
-          ) : modal === 25 && focus?.mine ? (
-            <Filing e={focus} />
-          ) : modal === 20 ? (
-            <>
-              <h2>나의 촛불 온도</h2>
-              <div className="heat">
-                <Flame size={56} fill="currentColor" />
-                {temp}°C
-              </div>
-              <p>
-                참여 집회 {joined.length}개 · 저장한 집회 {saved.length}개
-              </p>
-              <p>
-                36.5°C에서 시작해 집회 한 곳에 참여할 때마다 0.5°C씩 올라가요.
-                취소하면 다시 내려가요. 이 브라우저의 신청 내역을 기준으로 해요.
-              </p>
-              <button className="btn primary" onClick={() => change(1)}>
-                참여 집회 보기
-              </button>
-            </>
-          ) : modal === 21 ? (
-            <>
-              <h2>알림</h2>
-              {!activity.length && (
-                <p>참여하거나 주최한 집회의 소식이 여기에 표시돼요.</p>
-              )}
-              {activity.map((e) => (
-                <button className="notice" key={e.id} onClick={() => M(e.id)}>
-                  <span>
-                    {e.mine ? "주최" : "참여"} · {e.title}
-                    <br />
-                    <strong>{e.closed ? "모집 마감" : e.date}</strong>
-                    {e.notice && <p className="multiline">{e.notice}</p>}
-                  </span>
-                  <ChevronRight />
-                </button>
-              ))}
-            </>
+          ) : status === "loading" ? (
+            <div className="nothing" role="status">
+              집회를 불러오는 중…
+            </div>
           ) : (
-            selected && (
-              <Details
-                tools={
-                  <div className="tools">
-                    <button onClick={() => open(24, selected.id)}>
-                      함께 갈 파티
-                    </button>
-                    {selected.mine && (
-                      <>
-                        <button onClick={() => open(23, selected.id)}>
-                          집회 수정 · 모집 관리
-                        </button>
-                        <button onClick={() => open(25, selected.id)}>
-                          신고서 작성
-                        </button>
-                      </>
-                    )}
-                  </div>
-                }
-                e={selected}
-                footer={
-                  <>
-                    {people(selected)}
-                    {action(selected)}
-                  </>
-                }
+            !list.length &&
+            (page === 0 && !cat && !q ? (
+              <section className="first-rally">
+                <div>
+                  <h2>첫 집회를 열어보세요</h2>
+                  <p>집회 일정을 알리고 발표할 사람을 모집해 보세요.</p>
+                  <button className="btn primary" onClick={() => open(23)}>
+                    <Plus size={19} />첫 집회 만들기
+                  </button>
+                </div>
+                <RallyCall />
+              </section>
+            ) : (
+              <div className="nothing">
+                {q || cat
+                  ? "조건에 맞는 집회가 없어요."
+                  : page === 1
+                    ? "참여한 집회가 없어요."
+                    : "저장한 집회가 없어요."}
+                <button className="btn" onClick={() => change(0)}>
+                  전체 집회 보기
+                </button>
+              </div>
+            ))
+          )}
+        </main>
+        {modal >= 0 && (
+          <Popup
+            key={modal}
+            protect={editing || modal > 100}
+            restoreTop={restoreTop.current}
+            close={() => {
+              M(-1);
+              if (window.location.search)
+                history.replaceState(null, "", window.location.pathname);
+            }}
+          >
+            {modal === 38 ? (
+              <Result />
+            ) : modal === 39 ? (
+              <Admin />
+            ) : modal === 29 ? (
+              <MenuPanel />
+            ) : modal === 30 ? (
+              <Account />
+            ) : modal === 37 && focus ? (
+              <Timeline e={focus} stale={status === "error"} />
+            ) : modal === 22 ? (
+              <Profile
+                open={open}
+                change={change}
+                joined={joined.length}
+                saved={saved.length}
+                data={data}
               />
-            )
-          )}{" "}
-          {error && <p role="alert">{error}</p>}
-        </Popup>
-      )}
-      {error && modal < 0 && (
-        <button aria-live="polite" className="toast" onClick={() => E("")}>
-          {error} ×
-        </button>
-      )}
-    </div>
+            ) : modal === 23 ? (
+              <Editor
+                participantCount={focus ? count(focus) : 0}
+                posts={data.posts}
+                e={focus}
+                open={open}
+                load={load}
+              />
+            ) : modal === 24 ? (
+              <Parties
+                e={focus}
+                all={all}
+                data={data}
+                load={load}
+                open={open}
+              />
+            ) : modal === 25 && focus?.mine ? (
+              <Filing e={focus} />
+            ) : modal === 20 ? (
+              <>
+                <h2>나의 촛불</h2>
+                <div className="heat">
+                  <Flame size={56} fill="currentColor" />
+                  {joined.length}개
+                </div>
+                <p>
+                  참여 집회 {joined.length}개 · 저장한 집회 {saved.length}개
+                </p>
+                <p>
+                  집회 한 곳에 참여할 때마다 촛불이 한 개씩 모여요. 같은
+                  집회에서 여러 시간을 선택해도 하나로 세요.
+                </p>
+                <button className="btn primary" onClick={() => change(1)}>
+                  참여 집회 보기
+                </button>
+              </>
+            ) : modal === 21 ? (
+              <>
+                <h2>알림</h2>
+                {!activity.length && (
+                  <p>참여하거나 주최한 집회의 소식이 여기에 표시돼요.</p>
+                )}
+                {activity.map((e) => (
+                  <button className="notice" key={e.id} onClick={() => M(e.id)}>
+                    <span>
+                      {e.mine ? "주최" : "참여"} · {e.title}
+                      <br />
+                      <strong>{e.closed ? "모집 마감" : e.date}</strong>
+                      {e.notice && <p className="multiline">{e.notice}</p>}
+                    </span>
+                    <ChevronRight />
+                  </button>
+                ))}
+              </>
+            ) : (
+              selected && (
+                <Details
+                  tools={
+                    <>
+                      <LinkTools
+                        target="rally"
+                        id={selected.id}
+                        title={selected.title}
+                      />
+
+                      <div className="tools">
+                        <a
+                          href="https://minwon24.police.go.kr/cvlcpt/cvlcptAplyGdList.do"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          경찰민원24 · 집회 신고 안내 검색
+                        </a>
+                        <button onClick={() => open(24, selected.id)}>
+                          함께 갈 파티
+                        </button>
+                        {selected.mine && (
+                          <>
+                            <button onClick={() => open(23, selected.id)}>
+                              집회 수정 · 모집 관리
+                            </button>
+                            <button onClick={() => open(25, selected.id)}>
+                              신고서 작성
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  }
+                  showHistory={data.supported.includes(selected.id)}
+                  e={selected}
+                  footer={
+                    <>
+                      {people(selected)}
+                      {action(selected)}
+                    </>
+                  }
+                />
+              )
+            )}{" "}
+            {error && <p role="alert">{error}</p>}
+          </Popup>
+        )}
+        {error && modal < 0 && (
+          <button aria-live="polite" className="toast" onClick={() => E("")}>
+            {error} ×
+          </button>
+        )}
+      </div>
+    </Civic.Provider>
   );
 }

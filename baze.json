@@ -1,1 +1,1 @@
-{ "data": { "tables": ["rallies","parties","members","reports","attendance"] }, "secrets": [] }
+{"data":{"tables":["rallies","donations","programs","initiatives","flags","moderation","slogans","parties","members","reports","attendance"]},"secrets":["BAZE_API_KEY","KAKAO_JS_KEY","ADMIN_TOKEN"]}

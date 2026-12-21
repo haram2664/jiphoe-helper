@@ -1,0 +1,232 @@
+import { useContext, useRef, useState } from "react";
+import { ShieldCheck } from "lucide-react";
+import { Civic } from "./Civic";
+
+type Dashboard = {
+  events: {
+    id: number;
+    title: string;
+    host: string;
+    goal: string;
+    hidden: number;
+  }[];
+  flags: {
+    id: number;
+    target: string;
+    content: string;
+    reason: string;
+    created: number;
+    done: number;
+  }[];
+};
+type Change = { kind: "hide" | "resolve"; id: number; on: boolean };
+const names: Record<string, string> = {
+  rally: "집회",
+  speech: "발표",
+  slogan: "구호",
+  report: "제보",
+  post: "주장",
+};
+export function Admin() {
+  const { load } = useContext(Civic);
+  const key = useRef("");
+  const [data, set] = useState<Dashboard | null>(null),
+    [busy, wait] = useState(false),
+    [msg, tell] = useState(""),
+    [flags, tab] = useState(false),
+    [q, search] = useState("");
+  function logout() {
+    key.current = "";
+    set(null);
+    search("");
+    tab(false);
+    tell("");
+  }
+  async function access(change?: Change) {
+    if (busy) return;
+    wait(true);
+    tell("");
+    const headers = {
+      Authorization: "Bearer " + encodeURIComponent(key.current),
+      "Content-Type": "application/json",
+    };
+    async function send(action?: Change) {
+      const response = await fetch("/api/admin", {
+        method: action ? "PUT" : "GET",
+        headers,
+        body: action ? JSON.stringify(action) : undefined,
+        cache: "no-store",
+      });
+      if ([401, 403].includes(response.status)) logout();
+      const result = await response.json();
+      if (!response.ok)
+        throw Error(result.error || "관리 화면을 열지 못했어요.");
+      return result;
+    }
+    try {
+      if (change) {
+        await send(change);
+        if (change.kind === "hide") await load();
+      }
+      set(await send());
+      if (change)
+        tell(
+          change.kind === "hide"
+            ? change.on
+              ? "집회를 숨겼어요."
+              : "다시 공개했어요."
+            : change.on
+              ? "처리 완료로 표시했어요."
+              : "미처리로 되돌렸어요.",
+        );
+    } catch (e) {
+      tell(
+        e instanceof Error &&
+          !(e instanceof TypeError || e instanceof SyntaxError)
+          ? e.message
+          : "연결을 확인하고 새로고침해 주세요.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  const list = data?.events.filter((e) =>
+    `${e.title} ${e.host} ${e.id}`.includes(q.trim()),
+  );
+  return (
+    <div className="editor admin-panel">
+      <h2>
+        <ShieldCheck aria-hidden size={23} />
+        전체 관리자
+      </h2>
+      {msg && <p role="status">{msg}</p>}
+      {!data ? (
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            const f = ev.currentTarget;
+            key.current = String(new FormData(f).get("password"));
+            f.reset();
+            void access();
+          }}
+        >
+          <label>
+            관리자 아이디
+            <input
+              name="username"
+              autoComplete="username"
+              readOnly
+              value="admin"
+            />
+          </label>
+          <label>
+            관리자 비밀번호
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              disabled={busy}
+            />
+          </label>
+          <button className="btn primary" disabled={busy}>
+            {busy ? "확인 중…" : "관리자 로그인"}
+          </button>
+          <p className="note">관리자 창을 닫으면 자동으로 로그아웃돼요.</p>
+        </form>
+      ) : (
+        <>
+          <div className="tools">
+            <button disabled={busy} onClick={() => access()}>
+              새로고침
+            </button>
+            <button disabled={busy} onClick={logout}>
+              관리자 로그아웃
+            </button>
+          </div>
+          <div className="choices">
+            <button aria-pressed={!flags} onClick={() => tab(false)}>
+              집회 {data.events.length}
+            </button>
+            <button aria-pressed={flags} onClick={() => tab(true)}>
+              미처리 신고 {data.flags.filter((f) => !f.done).length}
+            </button>
+          </div>
+          {flags ? (
+            <>
+              {!data.flags.length && <p>접수된 신고가 없어요.</p>}
+              {data.flags.map((f) => {
+                const [type, id] = f.target.split(":");
+                return (
+                  <section key={f.id}>
+                    <strong>
+                      {names[type] || type} #{id} ·{" "}
+                      {f.done ? "처리 완료" : "미처리"}
+                    </strong>
+                    <p>
+                      {new Date(f.created).toLocaleString("ko-KR", {
+                        timeZone: "Asia/Seoul",
+                      })}
+                    </p>
+                    <p>신고 사유: {f.reason}</p>
+                    <details>
+                      <summary>신고 당시 내용</summary>
+                      <p className="multiline">{f.content}</p>
+                    </details>
+                    <button
+                      className="btn"
+                      disabled={busy}
+                      onClick={() =>
+                        access({ kind: "resolve", id: f.id, on: !f.done })
+                      }
+                    >
+                      {f.done ? "미처리로 되돌리기" : "처리 완료"}
+                    </button>
+                  </section>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <label>
+                집회 검색
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(ev) => search(ev.target.value)}
+                  placeholder="집회명, 주최자, 번호…"
+                />
+              </label>
+              {!list?.length && <p>표시할 집회가 없어요.</p>}
+              {list?.map((e) => (
+                <section key={e.id}>
+                  <strong>
+                    #{e.id} {e.title}
+                  </strong>
+                  <p>
+                    {e.host} · {e.hidden ? "숨김" : "공개 중"}
+                  </p>
+                  <p>{e.goal}</p>
+                  <button
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `‘${e.title}’ 집회를 ${e.hidden ? "다시 공개할까요?" : "목록에서 숨길까요? 참여 기록은 유지돼요."}`,
+                        )
+                      )
+                        void access({ kind: "hide", id: e.id, on: !e.hidden });
+                    }}
+                  >
+                    {e.hidden ? "다시 공개" : "집회 숨기기"}
+                  </button>
+                </section>
+              ))}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

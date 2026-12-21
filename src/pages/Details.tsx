@@ -1,18 +1,36 @@
+import { Support } from "./Support";
+import { Votes, LinkTools } from "./Civic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Download, Maximize2, X, Camera, Pin } from "lucide-react";
+import { Download, Maximize2, X, Pin } from "lucide-react";
 import type { Rally } from "./events";
 import { MeetingPoint } from "./MeetingPoint";
-const tabs = ["기본정보", "구호/노래", "지도/편의", "실시간 소통"];
+import { Program } from "./Program";
+import { useTabField } from "./workspace";
 export default function Details({
+  showHistory,
   e,
   footer,
   tools,
 }: {
+  showHistory: boolean;
   e: Rally;
   footer: ReactNode;
   tools: ReactNode;
 }) {
-  const [tab, T] = useState(0),
+  const tabs = [
+    "기본정보",
+    "주장발표",
+    "구호/노래",
+    "지도/편의",
+    "실시간 소통",
+    ...(e.support === "test"
+      ? ["후원"]
+      : showHistory || e.mine
+        ? ["후원 내역"]
+        : []),
+  ];
+  const [savedTab, T] = useTabField("detailTab" + e.id, 0),
+    tab = tabs[savedTab] ? savedTab : 0,
     area = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -21,18 +39,21 @@ export default function Details({
         {e.host} · {e.kind} 주최
       </div>
       <div className="tabs">
-        {tabs.map((x, i) => (
-          <button
-            key={x}
-            aria-pressed={i === tab}
-            onClick={() => {
-              T(i);
-              area.current?.scrollTo(0, 0);
-            }}
-          >
-            {x}
-          </button>
-        ))}
+        {tabs.map(
+          (x, i) =>
+            x && (
+              <button
+                key={x}
+                aria-pressed={i === tab}
+                onClick={() => {
+                  T(i);
+                  area.current?.scrollTo(0, 0);
+                }}
+              >
+                {x}
+              </button>
+            ),
+        )}
       </div>
       <div ref={area} className="panel">
         {
@@ -41,9 +62,14 @@ export default function Details({
               {tools}
               <Basic e={e} />
             </>,
-            <Songs e={e} />,
+            <Program e={e} />,
+            <>
+              <Votes e={e} />
+              <Songs e={e} />
+            </>,
             <MapPanel e={e} />,
             <Feed e={e} />,
+            <Support e={e} />,
           ][tab]
         }
       </div>
@@ -64,7 +90,10 @@ function Basic({ e }: { e: Rally }) {
         {e.goal}
       </p>
       <div className="block">
-        신고 미확인 · 참여 예상 {d.expected}명 ·{" "}
+        신고 미확인 ·{" "}
+        {d.expected &&
+          !["개인 집회", "1인 시위"].includes(d.mode) &&
+          `참여 예상 ${d.expected}명 · `}
         {d.closed ? "모집 마감" : "모집 중"}
       </div>
       {[
@@ -106,8 +135,7 @@ function Songs({ e }: { e: Rally }) {
     dialog = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <h3>대표 구호</h3>
-      {!e.call && <p>등록된 구호가 없어요.</p>}
+      {e.call && <h3>주최자 구호 · 선창과 후창</h3>}
       {(e.call ? [[e.call, e.response]] : []).map(([a, b]) => (
         <div className="block chant" key={a}>
           <b>선창</b> {a}!　<b>후창</b> {b}!
@@ -181,8 +209,7 @@ function MapPanel({ e }: { e: Rally }) {
 type Report = { id: number; message: string; created: number };
 function Feed({ e }: { e: Rally }) {
   const [rows, R] = useState<Report[]>([]),
-    [text, T] = useState(""),
-    [photo, P] = useState(""),
+    [text, T] = useTabField("report" + e.id, ""),
     [error, E] = useState(""),
     [busy, D] = useState(false);
   const url = "/api/reports/" + e.id;
@@ -210,37 +237,13 @@ function Feed({ e }: { e: Rally }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text }),
       });
-      if (!res.ok) throw Error();
-      const { id } = await res.json();
-      if (photo)
-        try {
-          localStorage.setItem("photo" + e.id + "-" + id, photo);
-        } catch {
-          E("글을 올렸지만 이 기기에 사진을 저장할 공간이 없어요.");
-        }
+      if (!res.ok) throw Error((await res.json()).error);
       T("");
-      P("");
       await load();
-    } catch {
-      E("제보를 올리지 못했어요. 잠시 후 다시 시도해 주세요.");
+    } catch (e) {
+      E((e as Error).message);
     } finally {
       D(false);
-    }
-  }
-  async function image(file: File) {
-    try {
-      const bmp = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      const s = Math.min(720 / Math.max(bmp.width, bmp.height), 1);
-      canvas.width = bmp.width * s;
-      canvas.height = bmp.height * s;
-      canvas
-        .getContext("2d")!
-        .drawImage(bmp, 0, 0, canvas.width, canvas.height);
-      bmp.close();
-      P(canvas.toDataURL("image/jpeg", 0.77));
-    } catch {
-      E("사진을 열 수 없어요. 다른 사진을 선택해 주세요.");
     }
   }
   return (
@@ -259,30 +262,8 @@ function Feed({ e }: { e: Rally }) {
         onChange={(a) => T(a.target.value)}
         placeholder="현장 소식을 알려 주세요…"
       />
-      <div className="sample">
-        글은 모두에게 공개되고 사진은 이 브라우저에만 저장돼요.
-      </div>
-      {photo && (
-        <>
-          <img className="photo" src={photo} alt="첨부할 사진" />
-          <button onClick={() => P("")}>사진 빼기</button>
-        </>
-      )}
+      <div className="sample">제보한 글은 모두에게 공개돼요.</div>
       <div className="actions">
-        <label className="btn">
-          <Camera size={18} />
-          사진 선택
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            onChange={(a) => {
-              const file = a.target.files?.[0];
-              if (file) void image(file);
-              a.target.value = "";
-            }}
-          />
-        </label>
         <button
           className="btn primary"
           disabled={busy || !text.trim()}
@@ -293,7 +274,6 @@ function Feed({ e }: { e: Rally }) {
       </div>
       {error && <p role="alert">{error}</p>}
       {rows.map((row) => {
-        const src = localStorage.getItem("photo" + e.id + "-" + row.id);
         return (
           <div className="post" key={row.id}>
             익명 {row.id} ·{" "}
@@ -301,13 +281,7 @@ function Feed({ e }: { e: Rally }) {
               ? "방금 전"
               : new Date(row.created).toLocaleString("ko-KR")}
             <p>{row.message}</p>
-            {src && (
-              <img
-                src={src}
-                alt="이 기기에 저장된 제보 사진"
-                className="photo"
-              />
-            )}
+            <LinkTools target="report" id={row.id} title="제보" />
           </div>
         );
       })}
