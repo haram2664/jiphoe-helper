@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { MeetingPoint } from './MeetingPoint';
+import { MeetingPoint } from "./MeetingPoint";
 import {
   blank,
+  validLink,
   local,
   profile,
   request,
@@ -30,7 +31,8 @@ export function Editor({ e, open, load }: Props) {
     [busy, D] = useState(false),
     [error, E] = useState(""),
     [preview, P] = useState(false),
-    [saved, S] = useState(false),[mapOpen,showMap]=useState(false);
+    [saved, S] = useState(false),
+    [mapOpen, showMap] = useState(false);
   function update(p: Partial<Draft>) {
     set({ ...d, ...p });
     S(false);
@@ -46,7 +48,7 @@ export function Editor({ e, open, load }: Props) {
     const props = {
       name: k,
       required,
-      value: d[k],
+      value: d[k] ?? "",
       maxLength: max,
       onChange: (ev: { target: { value: string } }) =>
         update({ [k]: ev.target.value }),
@@ -126,6 +128,9 @@ export function Editor({ e, open, load }: Props) {
           d.items,
           d.route,
           d.call + " " + d.response,
+          d.songTitle || "",
+          d.songUrl || "",
+          d.facilities || "",
           d.notice,
         ]
           .filter((x) => x.trim())
@@ -150,6 +155,8 @@ export function Editor({ e, open, load }: Props) {
       className="editor"
       onSubmit={(ev) => {
         ev.preventDefault();
+        if (d.songUrl && !validLink(d.songUrl))
+          return E("노래 링크는 https://로 시작하는 주소를 입력해 주세요.");
         if (d.end <= d.start)
           return E("종료 시간은 시작 시간보다 늦어야 해요.");
         if (
@@ -237,10 +244,17 @@ export function Editor({ e, open, load }: Props) {
         {field("end", "종료", true, "datetime-local")}
       </div>
       {field("place", "집결 장소", true)}
-      <details open={mapOpen} onToggle={e=>showMap(e.currentTarget.open)}>
-        <summary>집결지 위치 {d.pin?'지정 완료 · 수정':'지정하기 · 선택'}</summary>
-        <p className="note">지도를 확대해 집결지를 눌러 주세요. 선택한 지점은 공개되며 위치순 정렬에 사용돼요.</p>
-        {mapOpen&&<MeetingPoint pin={d.pin} onChange={pin=>update({pin})}/>}
+      <details open={mapOpen} onToggle={(e) => showMap(e.currentTarget.open)}>
+        <summary>
+          집결지 위치 {d.pin ? "지정 완료 · 수정" : "지정하기 · 선택"}
+        </summary>
+        <p className="note">
+          지도를 확대해 집결지를 눌러 주세요. 선택한 지점은 공개되며 위치순
+          정렬에 사용돼요.
+        </p>
+        {mapOpen && (
+          <MeetingPoint pin={d.pin} onChange={(pin) => update({ pin })} />
+        )}
       </details>
       {field("expected", "예상 인원(명)", true, "number")}
       {field("goal", "개최 목적", true, "area", 240)}
@@ -253,6 +267,9 @@ export function Editor({ e, open, load }: Props) {
         {field("call", "선창", !!d.response, "text", 30)}
         {field("response", "후창", !!d.call, "text", 30)}
       </div>
+      {field("songTitle", "노래 제목", false, "text", 100)}
+      {field("songUrl", "노래 링크 (https://)", !!d.songTitle, "url", 800)}
+      {field("facilities", "편의시설과 교통 안내", false, "area", 700)}
       {field("notice", "고정 공지", false, "area", 600)}
       <p className="note">
         임시 글과 주최 권한은 이 브라우저에만 남아요. 등록 후 상세 화면에서
@@ -288,6 +305,7 @@ export function Parties({
     [copied, K] = useState("");
   const nick = profile().nick;
   const list = data.parties.filter((p) => !e || p.event === e.id);
+  const available = all.filter((x) => !x.closed && (!e || x.id === e.id));
   async function act(action: string, id?: number, member?: number) {
     D(true);
     E("");
@@ -409,6 +427,13 @@ export function Parties({
             </section>
           ))}
         </>
+      ) : tab === 1 && !available.length ? (
+        <>
+          <p>파티를 만들 수 있는 모집 중인 집회가 없어요.</p>
+          <button className="btn primary" onClick={() => open(23)}>
+            집회 만들기
+          </button>
+        </>
       ) : (
         <form
           onSubmit={(ev) => {
@@ -433,13 +458,11 @@ export function Parties({
                   onChange={(x) => set(Number(x.target.value))}
                 >
                   <option value="">집회를 선택하세요</option>
-                  {all
-                    .filter((x) => !x.custom?.closed && (!e || x.id === e.id))
-                    .map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.title}
-                      </option>
-                    ))}
+                  {available.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label>

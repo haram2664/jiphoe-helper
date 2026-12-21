@@ -18,12 +18,11 @@ import {
   Megaphone,
   UsersRound,
   X,
-  BadgeCheck,
   ChevronRight,
 } from "lucide-react";
-import { events, type Rally } from "./events";
-import { LocateFixed } from 'lucide-react';
-import {distanceText,meters,useNearby} from './nearby';
+import { type Rally } from "./events";
+import { LocateFixed } from "lucide-react";
+import { distanceText, meters, useNearby } from "./nearby";
 import Details from "./Details";
 import "./rally.css";
 import "./community.css";
@@ -42,7 +41,9 @@ const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "�
   ],
   pages = ["집회 찾기", "참여 집회", "저장한 집회", "내 파티"];
 function read(key: string): number[] {
-  return JSON.parse(localStorage.getItem(key) || "[]");
+  return (JSON.parse(localStorage.getItem(key) || "[]") as number[]).filter(
+    (id) => id > 100,
+  );
 }
 function toggle(key: string, arr: number[], id: number) {
   const next = arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
@@ -88,27 +89,42 @@ export default function Home() {
     [modal, M] = useState(-1),
     [busy, D] = useState(false),
     [error, E] = useState(""),
-    [seen, V] = useState(!!localStorage.getItem("seen"));
+    [seen, V] = useState(localStorage.getItem("lastActivity") || ""),
+    [status, state] = useState<"loading" | "error" | "ready">("loading");
   const [data, setData] = useState<Community>({ entries: [], parties: [] }),
     [target, setTarget] = useState<number>();
   const all: Rally[] = [
-    ...events,
     ...data.entries.map(({ id, data: d, mine }) => ({
       ...d,
       id,
       mine,
       custom: d,
-      count: 0,
-      reported: false,
+
       art: ["정치", "환경", "노동", "스포츠", "기업", "기타"].indexOf(d.cat),
-      hour: Number(d.start.slice(11, 13)),
+
       date: formatDate(d.start, d.end),
       tags: d.tags || d.kind + "주최",
     })),
   ];
   const selected = all.find((e) => e.id === modal),
     focus = all.find((e) => e.id === target);
-  const load = async () => setData(await request<Community>(""));
+  const activity = all.filter((e) => e.mine || joined.includes(e.id));
+  const signature = JSON.stringify(
+    activity.map((e) => [e.id, e.notice, e.closed, e.start, e.place, e.mine]),
+  );
+  const sequence = useRef(0);
+  async function load() {
+    const n = ++sequence.current;
+    try {
+      const latest = await request<Community>("");
+      if (sequence.current === n) {
+        setData(latest);
+        state("ready");
+      }
+    } catch {
+      if (sequence.current === n) state("error");
+    }
+  }
   function open(id: number, event?: number) {
     setTarget(event);
     M(id);
@@ -120,25 +136,28 @@ export default function Home() {
         await fetch("/api/attendance")
       ).json();
       T(Object.fromEntries(data.map((x) => [x.event, x.total])));
-      E(previous=>previous==="참여 인원을 불러오지 못했어요."?"":previous);
+      E((previous) =>
+        previous === "참여 인원을 불러오지 못했어요." ? "" : previous,
+      );
     } catch {
       E("참여 인원을 불러오지 못했어요.");
     }
   }
   useEffect(() => {
-    void load().catch(() => E("집회 목록을 불러오지 못했어요."));
+    void load();
     void refresh();
     const t = setInterval(() => {
+      if (document.hidden) return;
       void refresh();
-      void load().catch(() => {});
+      void load();
     }, 5000);
     return () => clearInterval(t);
   }, []);
-  const count = (e: Rally) => e.count + (totals[e.id] || 0);
-  const nearby=sort==='위치순';
-  const location=useNearby(nearby);
-  const distances=new Map(all.map(e=>[e.id,meters(e,location.point)]));
-  const distance=(e:Rally)=>distances.get(e.id)??Infinity;
+  const count = (e: Rally) => totals[e.id] || 0;
+  const nearby = sort === "위치순";
+  const location = useNearby(nearby);
+  const distances = new Map(all.map((e) => [e.id, meters(e, location.point)]));
+  const distance = (e: Rally) => distances.get(e.id) ?? Infinity;
   const list = all
     .filter(
       (e) =>
@@ -152,13 +171,9 @@ export default function Home() {
     .sort((a, b) =>
       sort === "참여순"
         ? count(b) - count(a)
-        : (nearby && distance(a)!==distance(b)) ? distance(a)-distance(b) : (
-            a.custom?.start ??
-            a.date.slice(0, 10).replaceAll(".", "-") + "T" + a.hour + ":00"
-          ).localeCompare(
-            b.custom?.start ??
-              b.date.slice(0, 10).replaceAll(".", "-") + "T" + b.hour + ":00",
-          ),
+        : nearby && distance(a) !== distance(b)
+          ? distance(a) - distance(b)
+          : a.start.localeCompare(b.start),
     );
   const temp = (36.5 + joined.length * 0.5).toFixed(1);
   function change(i: number) {
@@ -251,12 +266,14 @@ export default function Home() {
             <ChevronRight size={15} />
           </button>
           <button
-            className={"bell " + (!seen ? "dot" : "")}
+            className={
+              "bell " + (activity.length && seen !== signature ? "dot" : "")
+            }
             aria-label="알림"
             onClick={() => {
               M(21);
-              V(true);
-              localStorage.setItem("seen", "1");
+              V(signature);
+              localStorage.setItem("lastActivity", signature);
             }}
           >
             <Bell size={23} />
@@ -298,10 +315,10 @@ export default function Home() {
         </div>
         <div className="heading">
           <h1>
-            {q ? "검색 결과" : page ? pages[page] : "다가오는 집회"}{" "}
+            {q ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
             <em>{list.length}</em>
           </h1>
-          {!data.entries.length && <span className="sample">예시 데이터</span>}
+
           <label>
             <select
               aria-label="정렬"
@@ -315,9 +332,39 @@ export default function Home() {
             <ChevronDown size={16} />
           </label>
         </div>
-        {nearby&&<div className="nearby" role="status"><LocateFixed size={18}/><div>{location.error|| (location.point?'내 위치에서 가까운 순 · 직선거리 기준':'현재 위치를 확인하고 있어요…')}
-        {location.error?<><p>현재는 일정순으로 표시해요.</p>{window.self!==window.top&&<a href={window.location.href} target="_blank" rel="noreferrer">새 창에서 열기</a>}</>:location.point&&list.some(x=>!Number.isFinite(distance(x)))?<p>위치가 등록되지 않은 집회는 맨 아래에 표시해요.</p>:null}</div>
-        {location.error?<button onClick={location.retry}>다시 시도</button>:<button onClick={()=>S('일정순')}>위치 끄기</button>}</div>}
+        {nearby && (
+          <div className="nearby" role="status">
+            <LocateFixed size={18} />
+            <div>
+              {location.error ||
+                (location.point
+                  ? "내 위치에서 가까운 순 · 직선거리 기준"
+                  : "현재 위치를 확인하고 있어요…")}
+              {location.error ? (
+                <>
+                  <p>현재는 일정순으로 표시해요.</p>
+                  {window.self !== window.top && (
+                    <a
+                      href={window.location.href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      새 창에서 열기
+                    </a>
+                  )}
+                </>
+              ) : location.point &&
+                list.some((x) => !Number.isFinite(distance(x))) ? (
+                <p>위치가 등록되지 않은 집회는 맨 아래에 표시해요.</p>
+              ) : null}
+            </div>
+            {location.error ? (
+              <button onClick={location.retry}>다시 시도</button>
+            ) : (
+              <button onClick={() => S("일정순")}>위치 끄기</button>
+            )}
+          </div>
+        )}
         <div className="cards">
           {list.map((e) => (
             <article key={e.id}>
@@ -336,27 +383,16 @@ export default function Home() {
                 </button>
                 <span>
                   {e.cat}
-                  {!e.custom ? " · 예시" : e.mine ? " · 주최" : ""}
+                  {e.mine ? " · 주최" : ""}
                 </span>
                 {save(e.id)}
               </div>
               <div className="copy">
                 <div className="titleLine">
                   <button onClick={() => M(e.id)}>{e.title}</button>
-                  {e.reported ? (
-                    <small>
-                      <BadgeCheck size={15} fill="#169966" color="white" />
-                      신고완료
-                    </small>
-                  ) : (
-                    <small className="no">
-                      {e.custom
-                        ? e.custom.closed
-                          ? "모집 마감"
-                          : "신고 미확인"
-                        : "미신고"}
-                    </small>
-                  )}
+                  <small className="no">
+                    {e.closed ? "모집 마감" : "신고 미확인"}
+                  </small>
                 </div>
                 <div className="host">{e.host}</div>
                 <div className="tags">
@@ -370,7 +406,12 @@ export default function Home() {
                 </div>
                 <div className="meta">
                   <MapPin />
-                  {nearby&&location.point&&<strong className="distance">{distanceText(distance(e))}</strong>}{e.place}
+                  {nearby && location.point && (
+                    <strong className="distance">
+                      {distanceText(distance(e))}
+                    </strong>
+                  )}
+                  {e.place}
                 </div>
                 <div className="meta">
                   <Megaphone />
@@ -387,17 +428,41 @@ export default function Home() {
             </article>
           ))}
         </div>
-        {!list.length && (
-          <div className="nothing">
-            {q || cat
-              ? "조건에 맞는 집회가 없어요."
-              : page === 1
-                ? "참여한 집회가 없어요."
-                : "저장한 집회가 없어요."}
-            <button className="btn" onClick={() => change(0)}>
-              전체 집회 보기
+        {status === "error" ? (
+          <div className="nothing" role="alert">
+            집회 목록을 갱신하지 못했어요.
+            <button className="btn" onClick={() => void load()}>
+              다시 시도
             </button>
           </div>
+        ) : status === "loading" ? (
+          <div className="nothing" role="status">
+            집회를 불러오는 중…
+          </div>
+        ) : (
+          !list.length &&
+          (page === 0 && !cat && !q ? (
+            <section className="first-rally">
+              <div>
+                <h2>아직 등록된 집회가 없어요</h2>
+                <p>함께할 사람들에게 집회 일정과 장소를 알려주세요.</p>
+                <button className="btn primary" onClick={() => open(23)}>
+                  <Plus size={19} />첫 집회 만들기
+                </button>
+              </div>
+            </section>
+          ) : (
+            <div className="nothing">
+              {q || cat
+                ? "조건에 맞는 집회가 없어요."
+                : page === 1
+                  ? "참여한 집회가 없어요."
+                  : "저장한 집회가 없어요."}
+              <button className="btn" onClick={() => change(0)}>
+                전체 집회 보기
+              </button>
+            </div>
+          ))
         )}
       </main>
       {modal >= 0 && (
@@ -437,18 +502,20 @@ export default function Home() {
           ) : modal === 21 ? (
             <>
               <h2>알림</h2>
-              <p>예시 공지 · {events[0].title}</p>
-              <button className="notice" onClick={() => M(0)}>
-                집결지와 준비물을 미리 확인해 주세요. <ChevronRight />
-              </button>
-              {joined
-                .filter((id) => all.some((x) => x.id === id))
-                .map((id) => (
-                  <button className="notice" key={id} onClick={() => M(id)}>
-                    참여 중 · {all.find((x) => x.id === id)?.title}
-                    <ChevronRight />
-                  </button>
-                ))}
+              {!activity.length && (
+                <p>참여하거나 주최한 집회의 소식이 여기에 표시돼요.</p>
+              )}
+              {activity.map((e) => (
+                <button className="notice" key={e.id} onClick={() => M(e.id)}>
+                  <span>
+                    {e.mine ? "주최" : "참여"} · {e.title}
+                    <br />
+                    <strong>{e.closed ? "모집 마감" : e.date}</strong>
+                    {e.notice && <p className="multiline">{e.notice}</p>}
+                  </span>
+                  <ChevronRight />
+                </button>
+              ))}
             </>
           ) : (
             selected && (

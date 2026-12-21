@@ -1,6 +1,12 @@
 import { Hono } from "hono";
 import { type Bindings, bad, clean, rateLimited } from "./lib";
-import { blank, categories, parsePin, type Draft } from "../src/fields";
+import {
+  blank,
+  validLink,
+  categories,
+  parsePin,
+  type Draft,
+} from "../src/fields";
 const api = new Hono<{ Bindings: Bindings; Variables: { device: string } }>();
 api.use("*", async (c, next) => {
   const token = c.req
@@ -17,20 +23,12 @@ api.use("*", async (c, next) => {
   await next();
 });
 export async function exists(db: D1Database, id: number, active = false) {
-  return (
-    Number.isSafeInteger(id) &&
-    id >= 0 &&
-    (id < 12 ||
-      !!(
-        id >= 100 &&
-        (await db
-          .prepare(
-            `SELECT id FROM rallies WHERE id=? ${active ? "AND json_extract(data,'$.closed')=0" : ""}`,
-          )
-          .bind(id - 100)
-          .first())
-      ))
-  );
+  if (!Number.isSafeInteger(id) || id <= 100) return false;
+  const condition = active ? " AND json_extract(data,'$.closed')=0" : "";
+  return !!(await db
+    .prepare(`SELECT id FROM rallies WHERE id=?${condition}`)
+    .bind(id - 100)
+    .first());
 }
 api.get("/", async (c) => {
   const db = c.env.DB,
@@ -43,7 +41,7 @@ api.get("/", async (c) => {
       .bind(me),
     db
       .prepare(
-        `SELECT p.id,event,name,place,meet,capacity,leader=? leader,CASE WHEN leader=? THEN code ELSE '' END code FROM parties p JOIN members m ON p.id=m.party WHERE m.person=? ORDER BY p.id DESC`,
+        `SELECT p.id,event,name,place,meet,capacity,leader=? leader,CASE WHEN leader=? THEN code ELSE '' END code FROM parties p JOIN members m ON p.id=m.party WHERE m.person=? AND p.event>100 ORDER BY p.id DESC`,
       )
       .bind(me, me, me),
     db
@@ -56,7 +54,7 @@ api.get("/", async (c) => {
     entries: entries.results.map((x) => ({
       id: x.id,
       mine: !!x.mine,
-      data: JSON.parse(String(x.data)),
+      data: { ...blank, ...JSON.parse(String(x.data)) },
     })),
     parties: parties.results.map((x) => ({
       ...x,
@@ -85,6 +83,8 @@ api.post("/save", async (c) => {
     !d.host ||
     !d.place ||
     (d.pin && !parsePin(d.pin)) ||
+    (d.songUrl && !validLink(d.songUrl)) ||
+    (d.songTitle && !d.songUrl) ||
     !d.goal ||
     !date(d.start) ||
     !date(d.end) ||
@@ -98,6 +98,8 @@ api.post("/save", async (c) => {
     owner = c.get("device"),
     text = JSON.stringify(d);
   if (b.id != null) {
+    if (!Number.isSafeInteger(b.id) || b.id <= 100)
+      return bad(c, "잘못된 집회 번호예요.");
     const result = await db
       .prepare("UPDATE rallies SET data=? WHERE id=? AND owner=?")
       .bind(text, Number(b.id) - 100, owner)
@@ -162,9 +164,9 @@ api.post("/party", async (c) => {
       return bad(c, "모집이 마감된 집회예요.");
     const result = await db
       .prepare(
-        "INSERT OR IGNORE INTO members(party,person,nick) SELECT id,?,? FROM parties WHERE id=? AND capacity>(SELECT COUNT(*) FROM members WHERE party=?)",
+        "INSERT OR IGNORE INTO members(party,person,nick) SELECT id,?,? FROM parties WHERE id=? AND code=? AND capacity>(SELECT COUNT(*) FROM members WHERE party=?)",
       )
-      .bind(me, nick, p.id, p.id)
+      .bind(me, nick, p.id, code, p.id)
       .run();
     if (!result.meta.changes)
       return bad(c, "이미 가입했거나 정원이 찬 파티예요.", 409);
