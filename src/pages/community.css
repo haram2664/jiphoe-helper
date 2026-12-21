@@ -320,13 +320,155 @@
 .rally .editor .block strong {
   overflow-wrap: anywhere;
 }
-.rally .nearby{display:flex;gap:9px;align-items:center;padding:12px 15px;background:#fff2e9;color:#983608;border-radius:12px;margin:-3px 0 17px;font-size:14px;font-weight:650}
-.nearby svg,.distance,.nearby button{flex:none}
-.nearby button,.nearby a{text-decoration:underline;text-underline-offset:3px}
-.nearby button{margin-left:auto}
-.nearby p{font-size:13px;font-weight:500}
-.distance{color:#ca440c;white-space:nowrap}
-.meeting-map{height:250px;border-radius:12px;isolation:isolate;position:relative;margin-bottom:9px;z-index:0}
-.rally .meeting-map a{color:#143446;text-decoration:none}
-.rally .meeting-map .leaflet-control-attribution{font-size:10px}
-@media(max-width:480px){.rally .nearby{padding:11px;font-size:13px;gap:6px}.meeting-map{height:212px}}
+.rally .nearby {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 12px 15px;
+  background: #fff2e9;
+  color: #983608;
+  border-radius: 12px;
+  margin: -3px 0 17px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.nearby svg,
+.distance,
+.nearby button {
+  flex: none;
+}
+.nearby button,
+.nearby a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nearby button {
+  margin-left: auto;
+}
+.nearby p {
+  font-size: 13px;
+  font-weight: 500;
+}
+.distance {
+  color: #ca440c;
+  white-space: nowrap;
+}
+.meeting-map {
+  height: 250px;
+  border-radius: 12px;
+  isolation: isolate;
+  position: relative;
+  margin-bottom: 9px;
+  z-index: 0;
+}
+.rally .meeting-map a {
+  color: #143446;
+  text-decoration: none;
+}
+.rally .meeting-map .leaflet-control-attribution {
+  font-size: 10px;
+}
+@media (max-width: 480px) {
+  .rally .nearby {
+    padding: 11px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .meeting-map {
+    height: 212px;
+  }
+}
+.first-rally {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(280px, 27vw, 350px);
+  padding: 48px 5%;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #272344;
+  color: white;
+}
+.first-rally:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 31%;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #272344 0%, #272344ed 3%, #27234400 40%),
+    url("/r0.webp") center / cover no-repeat;
+}
+.first-rally h2 {
+  font-size: clamp(24px, 2.2vw, 34px);
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+}
+.first-rally p {
+  margin: 9px 0 28px;
+  color: #efebfa;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.first-rally .btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 21px;
+}
+.first-rally .btn svg {
+  stroke-width: 2.5;
+}
+.rally .notice p {
+  font-size: 14px;
+}
+.rally .notice strong {
+  font-size: 14px;
+  font-weight: 500;
+  color: #616977;
+}
+@media (max-width: 900px) {
+  .first-rally:before {
+    left: 34%;
+  }
+  .first-rally p {
+    max-width: 240px;
+  }
+  .first-rally h2 {
+    max-width: 290px;
+  }
+}
+@media (max-width: 620px) {
+  .first-rally {
+    display: block;
+    min-height: 0;
+    padding: 29px 15px max(156px, 40vw);
+    text-align: center;
+  }
+  .first-rally:before {
+    inset: auto 0 0;
+    height: max(166px, 43vw);
+    background:
+      linear-gradient(#272344, transparent 31%),
+      url("/r0.webp") center bottom / cover no-repeat;
+  }
+  .first-rally h2 {
+    font-size: 22px;
+    margin: auto;
+  }
+  .first-rally p {
+    font-size: 14px;
+    max-width: none;
+    margin: 8px auto 18px;
+  }
+  .first-rally .btn {
+    margin: auto;
+    padding: 11px 18px;
+  }
+  .rally .bar button,
+  .rally .cats button,
+  .heading select {
+    min-height: 44px;
+  }
+}
