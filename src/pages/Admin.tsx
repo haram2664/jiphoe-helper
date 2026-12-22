@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Civic } from "./Civic";
+import { checkLabel, type PoliceCheck } from "../fields";
 
 type Dashboard = {
   events: {
@@ -9,6 +10,12 @@ type Dashboard = {
     host: string;
     goal: string;
     hidden: number;
+    check?: PoliceCheck;
+    signature: string;
+    start: string;
+    end: string;
+    place: string;
+    expected: string;
   }[];
   flags: {
     id: number;
@@ -19,7 +26,12 @@ type Dashboard = {
     done: number;
   }[];
 };
-type Change = { kind: "hide" | "resolve"; id: number; on: boolean };
+type Change = {
+  kind: "hide" | "resolve" | "receipt";
+  id: number;
+  on: boolean;
+  signature?: string;
+};
 const names: Record<string, string> = {
   rally: "집회",
   speech: "발표",
@@ -66,18 +78,20 @@ export function Admin() {
     try {
       if (change) {
         await send(change);
-        if (change.kind === "hide") await load();
+        if (change.kind !== "resolve") await load();
       }
       set(await send());
       if (change)
         tell(
-          change.kind === "hide"
-            ? change.on
-              ? "집회를 숨겼어요."
-              : "다시 공개했어요."
-            : change.on
-              ? "처리 완료로 표시했어요."
-              : "미처리로 되돌렸어요.",
+          change.kind === "receipt"
+            ? "신고 확인 상태를 변경했어요."
+            : change.kind === "hide"
+              ? change.on
+                ? "집회를 숨겼어요."
+                : "다시 공개했어요."
+              : change.on
+                ? "처리 완료로 표시했어요."
+                : "미처리로 되돌렸어요.",
         );
     } catch (e) {
       tell(
@@ -207,6 +221,47 @@ export function Admin() {
                     {e.host} · {e.hidden ? "숨김" : "공개 중"}
                   </p>
                   <p>{e.goal}</p>
+                  <p>
+                    {e.start.replace("T", " ")} ~ {e.end.replace("T", " ")} ·{" "}
+                    {e.place} {e.expected && `· ${e.expected}명`}
+                  </p>
+                  <p>
+                    {checkLabel(e.check)} {e.check?.result?.line}
+                  </p>
+                  {e.check?.result?.source && (
+                    <a
+                      href={e.check.result.source}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      경찰 일정 원문 보기
+                    </a>
+                  )}
+                  <div>
+                    <button
+                      className="btn"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            e.check?.confirmed
+                              ? "신고완료 표시를 취소할까요?"
+                              : "경찰 접수증 원본과 집회명, 주최자, 장소, 일시를 확인했나요? 공개 일정만으로는 확인할 수 없어요.",
+                          )
+                        )
+                          void access({
+                            kind: "receipt",
+                            id: e.id,
+                            on: !e.check?.confirmed,
+                            signature: e.signature,
+                          });
+                      }}
+                    >
+                      {e.check?.confirmed
+                        ? "신고 확인 취소"
+                        : "접수증 확인 후 신고완료 표시"}
+                    </button>
+                  </div>
                   <button
                     className="btn"
                     disabled={busy}

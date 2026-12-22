@@ -1,8 +1,10 @@
 import { Pass } from "./Support";
+import { SocialAccounts } from "./SocialAccounts";
 import { useTabField } from "./workspace";
-import { scoped } from "./community";
+import { request, scoped } from "./community";
 import { useState } from "react";
-import { UserRound, ChevronRight, Flame } from "lucide-react";
+import { LightMark } from "./RallyIcons";
+import { UserRound, ChevronRight, LogOut } from "lucide-react";
 import { profile, categories, type Community } from "./community";
 export function Avatar() {
   return (
@@ -29,6 +31,19 @@ export function Profile({
     [edit, mode] = useTabField("profileEdit", false),
     [error, err] = useState("");
   const entries = data.entries.filter((x) => x.mine);
+  const [leaving, setLeaving] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  async function logout() {
+    setLeaving(true);
+    setLogoutError("");
+    try {
+      await request("/account/logout", {});
+      location.reload();
+    } catch {
+      setLogoutError("로그아웃하지 못했어요. 다시 시도해 주세요.");
+      setLeaving(false);
+    }
+  }
   if (edit)
     return (
       <form
@@ -146,7 +161,7 @@ export function Profile({
         <div>
           <h3>{v.nick}</h3>
           <span className="warm">
-            <Flame size={17} fill="currentColor" />
+            <LightMark size={17} />
             촛불 {joined}개
           </span>
         </div>
@@ -154,13 +169,14 @@ export function Profile({
           프로필 편집
         </button>
       </div>
-      <Pass />
       {v.bio && <p>{v.bio}</p>}
       <div className="tags">
         {v.interests.map((x) => (
           <span key={x}>#{x}</span>
         ))}
       </div>
+      <SocialAccounts loggedIn />
+      <Pass />
       <div className="choices">
         <button onClick={() => change(1)}>참여 집회 {joined}</button>
         <button onClick={() => change(2)}>저장한 집회 {saved}</button>
@@ -185,6 +201,13 @@ export function Profile({
       <button className="btn" onClick={() => open(24)}>
         파티 관리 · 초대 코드 입력
       </button>
+      <div className="actions">
+        <button className="btn" type="button" disabled={leaving} onClick={logout}>
+          <LogOut size={17} aria-hidden="true" />
+          {leaving ? "로그아웃 중…" : "로그아웃"}
+        </button>
+      </div>
+      {logoutError && <p role="alert">{logoutError}</p>}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import services from "./services";
+import {assist} from './rallyAi';
+import { checkOf, police, signature } from "./police";
 import actions from "./board";
 import { Hono } from "hono";
 import { bad, clean, rateLimited } from "./lib";
@@ -21,13 +23,14 @@ export async function exists(db: D1Database, id: number, active = false) {
     .bind(id - 100)
     .first());
 }
+api.post('/assist',assist);
 api.get("/", async (c) => {
   const db = c.env.DB,
     me = c.get("person");
   const [entries, parties, members] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
-        "SELECT id+100 id,data,owner=? mine FROM public_rallies ORDER BY id DESC",
+        "SELECT r.id+100 id,r.data,r.owner=? mine,k.signature,k.checked,k.result,k.confirmed FROM public_rallies r LEFT JOIN rally_checks k ON k.event=r.id+100 ORDER BY r.id DESC",
       )
       .bind(me),
     db
@@ -47,6 +50,7 @@ api.get("/", async (c) => {
     entries: entries.results.map((x) => ({
       id: x.id,
       mine: !!x.mine,
+      check: checkOf(x, JSON.parse(String(x.data))),
       data: { ...blank, ...JSON.parse(String(x.data)) },
     })),
     parties: parties.results.map((x) => ({
@@ -61,6 +65,7 @@ function date(x: string) {
     /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(x) && Number.isFinite(Date.parse(x))
   );
 }
+api.post("/police/:id", police);
 api.post("/save", async (c) => {
   const b = await c.req.json().catch(() => null);
   if (!b?.data) return bad(c, "집회 내용을 확인해 주세요.");
@@ -96,7 +101,7 @@ api.post("/save", async (c) => {
     return bad(c, "집회 정보와 시작·종료 시간을 확인해 주세요.");
   const db = c.env.DB,
     owner = c.get("person"),
-    text = JSON.stringify(d);
+    stored = { ...d, initialGoal: Number(d.expected) || 0 };
   if (!["대중집회", "개인 집회", "1인 시위", "일반 집회"].includes(d.mode))
     return bad(c, "집회 유형을 선택해 주세요.");
   if (
@@ -125,6 +130,9 @@ api.post("/save", async (c) => {
       .first<string>("data");
     if (!before) return bad(c, "주최자만 수정할 수 있어요.");
     const old = { ...blank, ...JSON.parse(before) };
+    if (d.mode === "일반 집회" && ["일반 집회", "대중집회"].includes(old.mode))
+      stored.initialGoal =
+        Number(old.initialGoal) || Number(old.expected) || stored.initialGoal;
     if (old.mode === "대중집회") old.mode = "일반 집회";
     if (
       ["mode", "interval", "start", "end"].some(
@@ -150,6 +158,7 @@ api.post("/save", async (c) => {
         "신청이 있는 시간표는 고정돼요. 주장발표 탭에서 순서를 조정해 주세요.",
       );
   }
+  const text = JSON.stringify(stored);
   const blocked = await review(c, d);
   if (blocked) return blocked;
   if (b.id != null) {
@@ -166,6 +175,11 @@ api.post("/save", async (c) => {
           `DELETE FROM programs WHERE event=? AND NOT EXISTS(SELECT 1 FROM json_each(programs.slots) j WHERE json_extract(j.value,'$.state')<>'wait' OR json_extract(j.value,'$.person')<>'')`,
         )
         .bind(b.id),
+      db
+        .prepare(
+          "DELETE FROM rally_checks WHERE event=? AND signature<>? AND EXISTS(SELECT 1 FROM rallies WHERE id=? AND data=?)",
+        )
+        .bind(b.id, signature(d), b.id - 100, text),
     ]);
     if (!result.meta.changes) return bad(c, "주최자만 수정할 수 있어요.", 403);
     return c.json({ id: b.id });

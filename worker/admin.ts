@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { signature, checkOf } from "./police";
 import type { Env } from "./account";
 import { bad, bearerToken, rateLimited, sameToken } from "./lib";
 
@@ -15,26 +16,61 @@ admin.use("*", async (c, next) => {
 });
 admin.get("/", async (c) => {
   const db = c.env.DB;
-  const [events, flags] = await db.batch([
+  const [events, flags] = await db.batch<Record<string, unknown>>([
     db.prepare(
-      `SELECT r.id+100 id,json_extract(data,'$.title') title,json_extract(data,'$.host') host,json_extract(data,'$.goal') goal,m.target IS NOT NULL hidden FROM rallies r LEFT JOIN moderation m ON m.kind='hide' AND m.target=r.id+100 ORDER BY r.id DESC`,
+      `SELECT r.id+100 id,r.data,k.*,m.target IS NOT NULL hidden FROM rallies r LEFT JOIN moderation m ON m.kind='hide' AND m.target=r.id+100 LEFT JOIN rally_checks k ON k.event=r.id+100 ORDER BY r.id DESC`,
     ),
     db.prepare(
       `SELECT f.*,m.target IS NOT NULL done FROM flags f LEFT JOIN moderation m ON m.kind='resolve' AND m.target=f.id ORDER BY done,f.id DESC`,
     ),
   ]);
-  return c.json({ events: events.results, flags: flags.results });
+  return c.json({
+    events: events.results.map((row) => {
+      const d = JSON.parse(String(row.data));
+      return {
+        id: row.id,
+        hidden: row.hidden,
+        title: d.title,
+        host: d.host,
+        goal: d.goal,
+        place: d.place,
+        start: d.start,
+        end: d.end,
+        expected: d.expected,
+        check: checkOf(row, d),
+        signature: signature(d),
+      };
+    }),
+    flags: flags.results,
+  });
 });
 admin.put("/", async (c) => {
   const b = await c.req.json().catch(() => null);
   if (
     !b ||
-    !["hide", "resolve"].includes(b.kind) ||
+    !["hide", "resolve", "receipt"].includes(b.kind) ||
     !Number.isSafeInteger(b.id) ||
     typeof b.on !== "boolean"
   )
     return bad(c, "관리 대상을 확인해 주세요.");
   const db = c.env.DB;
+  if (b.kind === "receipt") {
+    const raw = await db
+      .prepare("SELECT data FROM rallies WHERE id=?")
+      .bind(b.id - 100)
+      .first<string>("data");
+    if (!raw || signature(JSON.parse(raw)) !== b.signature)
+      return bad(c, "변경된 집회 정보를 다시 확인해 주세요.", 409);
+    const update = await db
+      .prepare(
+        `INSERT INTO rally_checks(event,signature,confirmed) SELECT ?1,?2,?3 WHERE EXISTS(SELECT 1 FROM rallies WHERE id=?1-100 AND data=?4) ON CONFLICT(event) DO UPDATE SET signature=excluded.signature,confirmed=excluded.confirmed,result=CASE WHEN signature=excluded.signature THEN result END,checked=CASE WHEN signature=excluded.signature THEN checked END`,
+      )
+      .bind(b.id, b.signature, b.on ? Date.now() : null, raw)
+      .run();
+    if (!update.meta.changes)
+      return bad(c, "집회 정보를 다시 확인해 주세요.", 409);
+    return c.json({ ok: true });
+  }
   const target = await db
     .prepare(
       b.kind === "hide"

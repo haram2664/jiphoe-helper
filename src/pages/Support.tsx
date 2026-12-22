@@ -276,7 +276,7 @@ export function Pass() {
           M(
             x.ready
               ? "휴대전화에서 PASS 인증을 진행해 주세요."
-              : "인증사 연동 대기 중 · 현재는 본인인증을 사용할 수 없어요.",
+              : "휴대폰 실명 확인은 준비 중이에요. 소셜 로그인과 계정 연결에는 필요하지 않아요.",
           );
         })
         .catch(() => M("연결을 확인하지 못했어요. 프로필을 다시 열어 주세요."));
@@ -315,9 +315,9 @@ export function Pass() {
       ) : (
         <>
           <p role="status">{msg}</p>
-          <button disabled={!ready || busy} className="btn" onClick={verify}>
+          {ready && <button disabled={busy} className="btn" onClick={verify}>
             {busy ? "인증 중…" : "PASS 인증하기"}
-          </button>
+          </button>}
         </>
       )}
     </div>

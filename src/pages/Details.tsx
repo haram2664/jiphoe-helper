@@ -1,10 +1,16 @@
 import { Support } from "./Support";
-import { Votes, LinkTools } from "./Civic";
+import {ReportAssist} from './RallyAi';
+import {masked} from '../rallyAi';
+import { Civic, Votes, LinkTools } from "./Civic";
+import { useContext } from "react";
+import { request } from "./community";
+import { checkLabel } from "../fields";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Maximize2, X, Pin } from "lucide-react";
 import type { Rally } from "./events";
 import { MeetingPoint } from "./MeetingPoint";
 import { Program } from "./Program";
+import { goalOf } from "./RallyIcons";
 import { useTabField } from "./workspace";
 export default function Details({
   showHistory,
@@ -79,6 +85,22 @@ export default function Details({
 }
 function Basic({ e }: { e: Rally }) {
   const d = e.custom;
+  const { load } = useContext(Civic),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const result = e.check?.result;
+  async function compare() {
+    setBusy(true);
+    setError("");
+    try {
+      await request("/police/" + e.id, {});
+      await load();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
       <h3>한눈에 보기</h3>
@@ -90,11 +112,69 @@ function Basic({ e }: { e: Rally }) {
         {e.goal}
       </p>
       <div className="block">
-        신고 미확인 ·{" "}
+        <strong>{checkLabel(e.check)}</strong> ·{" "}
         {d.expected &&
           !["개인 집회", "1인 시위"].includes(d.mode) &&
-          `참여 예상 ${d.expected}명 · `}
+          `참여 예상 ${Number(d.expected).toLocaleString()}명 · `}
         {d.closed ? "모집 마감" : "모집 중"}
+        {goalOf(e) > 0 && (
+          <p>
+            최초 목표 {goalOf(e).toLocaleString()}명 · 10%마다 촛불 하나가
+            켜져요.
+          </p>
+        )}
+        {e.check?.confirmed && (
+          <p>
+            관리자가 경찰 신고 접수증을 확인했어요. ·{" "}
+            {new Date(e.check.confirmed).toLocaleDateString("ko-KR", {
+              timeZone: "Asia/Seoul",
+            })}
+          </p>
+        )}
+        {result && (
+          <p role="status">
+            {result.status === "match"
+              ? `경찰 일정 일치 · ${result.line}`
+              : result.status === "different"
+                ? "공개 일정에서 일치하는 집회를 찾지 못했어요."
+                : result.status === "missing"
+                  ? "최근 공개 목록에 해당 날짜가 없어요."
+                  : "일정 형식이나 날짜 범위 때문에 대조하지 못했어요."}
+          </p>
+        )}
+        {e.check?.checked && (
+          <p className="note">
+            대조 시각{" "}
+            {new Date(e.check.checked).toLocaleString("ko-KR", {
+              timeZone: "Asia/Seoul",
+            })}
+          </p>
+        )}
+        {(!e.check?.confirmed || result) && (
+          <p className="note">
+            서울경찰청의 최근 주요 집회만 대조해요. AI 대조 결과는 신고 접수
+            증명이 아니에요.
+          </p>
+        )}
+        <div className="tools">
+          {e.mine && (
+            <button disabled={busy} onClick={compare}>
+              {busy
+                ? "경찰 일정 대조 중…"
+                : result
+                  ? "AI로 다시 대조"
+                  : "AI로 경찰 일정 대조"}
+            </button>
+          )}
+          <a
+            href={result?.source || "https://www.smpa.go.kr/user/nd54882.do"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            경찰 일정 원문
+          </a>
+        </div>
+        {error && <p role="alert">{error}</p>}
       </div>
       {[
         ["주최 측 공지", d.notice],
@@ -262,7 +342,8 @@ function Feed({ e }: { e: Rally }) {
         onChange={(a) => T(a.target.value)}
         placeholder="현장 소식을 알려 주세요…"
       />
-      <div className="sample">제보한 글은 모두에게 공개돼요.</div>
+      <div className="sample">제보는 모두에게 공개돼요. 실명과 연락처는 빼 주세요.</div>
+      {masked(text)!==text&&<p role="status">번호·이메일을 가려서 올려요: {masked(text)}</p>}
       <div className="actions">
         <button
           className="btn primary"
@@ -273,9 +354,10 @@ function Feed({ e }: { e: Rally }) {
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {!!rows.length&&<ReportAssist key={`${e.id}:${rows[0].id}:${rows.length}`} e={e} count={rows.length}/>}
       {rows.map((row) => {
         return (
-          <div className="post" key={row.id}>
+          <div className="post" id={'report-'+row.id} tabIndex={-1} key={row.id}>
             익명 {row.id} ·{" "}
             {Date.now() - row.created < 60000
               ? "방금 전"

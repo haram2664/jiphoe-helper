@@ -1,13 +1,9 @@
-import { Candles, RallyCall } from "./RallyIcons";
+import { Candles, RallyCall, LightMark, goalOf, progress } from "./RallyIcons";
+import { checkLabel } from "../fields";
+import {Changes,rememberSchedules} from './RallyAi';
+import {snapshot} from '../rallyAi';
 import { Result } from "./Support";
-import {
-  Civic,
-  MenuPanel,
-  Account,
-  Timeline,
-  Candle,
-  LinkTools,
-} from "./Civic";
+import { Civic, MenuPanel, Account, Timeline, LinkTools } from "./Civic";
 import { Menu } from "lucide-react";
 import { kst, slots, categories } from "../fields";
 import { useState, useEffect, useRef, type ReactNode } from "react";
@@ -15,7 +11,6 @@ import {
   Plus,
   Bookmark,
   Search,
-  Flame,
   Bell,
   LayoutGrid,
   Landmark,
@@ -38,6 +33,7 @@ import Details from "./Details";
 import "./rally.css";
 import "./community.css";
 import "./civic.css";
+import "./cc.css";
 import { Profile, Avatar } from "./Profile";
 import { profile, request, formatDate, type Community } from "./community";
 import { Editor, Parties, Filing } from "./Manage";
@@ -148,7 +144,8 @@ export default function Home() {
     initial = useRef(true),
     [custom, customize] = useState("");
   const all: Rally[] = [
-    ...data.entries.map(({ id, data: d, mine }) => ({
+    ...data.entries.map(({ id, data: d, mine, check }) => ({
+      check,
       ...d,
       mode: d.mode === "대중집회" ? "일반 집회" : d.mode,
       id,
@@ -207,13 +204,15 @@ export default function Home() {
           P(0);
         }
         sessionStorage.setItem("account", latest.login);
+        if(latest.login)rememberSchedules(latest.entries,latest.joined);
         setData(latest);
         if (initial.current) {
           initial.current = false;
           const q = new URLSearchParams(window.location.search),
             r = Number(q.get("rally")),
             post = Number(q.get("post"));
-          if (q.has("support") || q.has("pass")) M(38);
+          if (q.has('social')) M(latest.login ? 22 : 30);
+          else if (q.has("support") || q.has("pass")) M(38);
           else if (latest.entries.some((e) => e.id === r)) M(r);
           else if (post) E("더 이상 제공하지 않는 링크예요.");
           else if (r) E("해당 집회를 찾을 수 없어요.");
@@ -392,8 +391,14 @@ export default function Home() {
   }
   const people = (e: Rally) => (
     <span className="people">
-      <Candle n={count(e)} />
-      <b>{count(e).toLocaleString()}명</b> 참여 · 촛불 {count(e)}개
+      <LightMark size={18} />
+      <b>{count(e).toLocaleString()}명</b> 참여
+      {goalOf(e) > 0 && (
+        <span>
+          · 목표 {goalOf(e).toLocaleString()}명 ·{" "}
+          {progress(count(e), goalOf(e))}%
+        </span>
+      )}
     </span>
   );
   return (
@@ -412,12 +417,15 @@ export default function Home() {
             >
               <Menu size={25} />
             </button>
-            <button className="brand" onClick={() => change(0)}>
-              <img width="33" height="43" src="/candle.svg" alt="" />
-              집회도우미
+            <button
+              className="brand"
+              aria-label="CC 홈"
+              onClick={() => change(0)}
+            >
+              <img width="56" height="36" src="/cc.png" alt="CC" />
             </button>
             <button className="temp" onClick={() => M(20)}>
-              <Flame size={21} fill="#ff711e" /> {joined.length}개{" "}
+              <LightMark size={21} /> {joined.length}개{" "}
               <ChevronRight size={15} />
             </button>
             <button
@@ -455,7 +463,7 @@ export default function Home() {
                 aria-label="집회 검색"
                 value={q}
                 onChange={(e) => Q(e.target.value)}
-                placeholder="집회명, 장소, 주최, 키워드 검색"
+                placeholder="집회명, 장소, 주최자 검색"
               />
             </div>
             <button
@@ -549,7 +557,7 @@ export default function Home() {
                     aria-label={e.title + " 상세 보기"}
                     onClick={() => M(e.id)}
                   >
-                    <Candles count={count(e)} />
+                    <Candles count={count(e)} goal={goalOf(e)} />
                   </button>
                   <span>
                     {e.cat}
@@ -560,22 +568,30 @@ export default function Home() {
                 <div className="copy">
                   <div className="titleLine">
                     <button onClick={() => M(e.id)}>{e.title}</button>
-                    <small className="no">
-                      {e.closed ? "모집 마감" : "신고 미확인"}
+                    <small className={e.check?.confirmed ? "" : "no"}>
+                      {checkLabel(e.check)}
                     </small>
                   </div>
-                  <div className="host">
-                    {e.mode} · {e.host}
+                  <div className="byline">
+                    {e.closed && <strong>모집 마감</strong>}
+                    <span>
+                      {e.kind === "단체" && e.mode !== "1인 시위"
+                        ? "단체 집회"
+                        : e.mode}{" "}
+                      · {e.host}
+                    </span>
+                    {e.custom.tags && (
+                      <span className="tags">
+                        {e.tags.split(" ").map((x) => (
+                          <span key={x}>#{x}</span>
+                        ))}
+                      </span>
+                    )}
+                    {page === 0 &&
+                      sort === "추천순" &&
+                      active(e) &&
+                      matches(e) && <small>관심 분야</small>}
                   </div>
-                  {page === 0 && sort === "추천순" && active(e) && (
-                    <small className="why">
-                      {matches(e)
-                        ? "관심 분야와 일치"
-                        : interests.length && count(e) > 0
-                          ? "참여 인원과 일정 기준"
-                          : "가까운 일정 순"}
-                    </small>
-                  )}
                   {page === 1 &&
                     data.times
                       .filter((t) => t.event === e.id && t.mine)
@@ -589,11 +605,6 @@ export default function Home() {
                           )
                         );
                       })}
-                  <div className="tags">
-                    {e.tags.split(" ").map((x) => (
-                      <span key={x}>#{x}</span>
-                    ))}
-                  </div>
                   <div className="meta">
                     <CalendarDays />
                     {e.date}
@@ -611,12 +622,15 @@ export default function Home() {
                     <Megaphone />
                     {e.goal}
                   </div>
-                  {people(e)}
-                  <div className="actions">
-                    <button className="btn" onClick={() => M(e.id)}>
-                      세부정보
-                    </button>
-                    {action(e)}
+                  {page===1&&<Changes key={JSON.stringify(snapshot(e))} e={e}/>}
+                  <div className="card-foot">
+                    {people(e)}
+                    <div className="actions">
+                      <button className="btn" onClick={() => M(e.id)}>
+                        세부정보
+                      </button>
+                      {action(e)}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -711,7 +725,7 @@ export default function Home() {
               <>
                 <h2>나의 촛불</h2>
                 <div className="heat">
-                  <Flame size={56} fill="currentColor" />
+                  <LightMark size={56} />
                   {joined.length}개
                 </div>
                 <p>

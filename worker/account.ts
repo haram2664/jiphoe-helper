@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bad, rateLimited, type Bindings } from "./lib";
 export type Env = {
-  Bindings: Bindings;
+  Bindings: Bindings & Partial<Record<`${'KAKAO'|'NAVER'|'GOOGLE'}_CLIENT_${'ID'|'SECRET'}`,string>>;
   Variables: { person: string; login: string };
 };
 export async function digest(s: string) {
@@ -70,6 +70,11 @@ auth.post("/:mode", async (c) => {
   if(!result.ok)return bad(c,mode==='register'?'가입하지 못했어요. 다른 아이디를 사용하거나 로그인해 주세요.':'아이디와 비밀번호를 확인해 주세요.');
   const user=await result.json<{id:string}>();
   if(!user?.id)return bad(c,'인증에 실패했어요.');
+  await startSession(c,'u:'+user.id, login.toLowerCase());
+  return c.json({ok:true});
+});
+export async function startSession(c:Context<Env>,person:string,login:string){
+  const db=c.env.DB,old=getCookie(c,'candle_session');
   const sid = crypto.randomUUID() + crypto.randomUUID(),
     age = 604800;
   await db.batch([
@@ -80,8 +85,8 @@ auth.post("/:mode", async (c) => {
       .prepare("INSERT INTO sessions VALUES(?,?,?,?)")
       .bind(
         await digest(sid),
-        "u:" + user.id,
-        login.toLowerCase(),
+        person,
+        login,
         Date.now() + age * 1000,
       ),
   ]);
@@ -93,6 +98,5 @@ auth.post("/:mode", async (c) => {
     maxAge: age,
     path: "/",
   });
-  return c.json({ ok: true });
-});
+}
 export default auth;

@@ -35,6 +35,21 @@ export const blank = {
   closed: false,
 };
 export type Draft = typeof blank;
+export type PoliceCheck = {
+  checked?: number;
+  confirmed?: number;
+  result?: {
+    status: "match" | "different" | "unknown" | "missing";
+    source?: string;
+    line?: string;
+  };
+};
+export const checkLabel = (check?: PoliceCheck) =>
+  check?.confirmed
+    ? "신고완료"
+    : check?.result?.status === "match"
+      ? "경찰 일정 일치"
+      : "신고 미확인";
 export type Point = [number, number];
 export function parsePin(raw?: string): Point | null {
   if (!raw || !/^-?\d{1,3}(?:\.\d+)?,\s*-?\d{1,3}(?:\.\d+)?$/.test(raw))

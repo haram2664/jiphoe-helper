@@ -312,22 +312,6 @@
   min-height: 118px;
   max-height: 166px;
 }
-.candle-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 100%;
-  padding: 36px 12% 16px;
-  gap: 4px;
-}
-.candle-row svg {
-  min-width: 0;
-  height: 100%;
-  max-height: 82px;
-}
-.candle-row svg:nth-child(even) {
-  height: 80%;
-}
 .rally .program form {
   display: grid;
   gap: 14px;

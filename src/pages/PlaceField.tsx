@@ -3,6 +3,42 @@ import { MapPin, Search, MapPinned, ChevronDown } from "lucide-react";
 import { MeetingPoint } from "./MeetingPoint";
 
 import { lookup, previewWithoutKakao, retryKakao, type Result } from "./maps";
+type PostalAddress = {
+  roadAddress: string;
+  jibunAddress: string;
+  address: string;
+  buildingName: string;
+};
+type PostalWindow = Window & {
+  daum?: {
+    Postcode: new (options: {
+      oncomplete: (d: PostalAddress) => void;
+      width: string;
+      height: string;
+    }) => { embed: (element: HTMLElement, options: { q: string }) => void };
+  };
+};
+async function postcode() {
+  const w = window as PostalWindow;
+  if (!w.daum?.Postcode)
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      const timeout = setTimeout(reject, 7000);
+      script.src =
+        "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+      script.onload = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+      script.onerror = () => {
+        clearTimeout(timeout);
+        reject();
+      };
+      document.head.append(script);
+    });
+  if (!w.daum?.Postcode) throw Error();
+  return w.daum.Postcode;
+}
 export function PlaceField({
   place,
   pin = "",
@@ -34,13 +70,53 @@ export function PlaceField({
     latest = useRef(change);
   latest.current = change;
   const geo = useRef<AbortController | null>(null);
+  const postal = useRef<HTMLDivElement>(null),
+    [postalOpen, showPostal] = useState(false);
+  const manual = useRef(false),
+    road = useRef("");
+  async function findRoad() {
+    pending.current = false;
+    run("");
+    showPostal(true);
+    O(false);
+    try {
+      const Postcode = await postcode();
+      if (!postal.current) return;
+      new Postcode({
+        width: "100%",
+        height: "100%",
+        oncomplete: (row) => {
+          const address = row.roadAddress || row.jibunAddress || row.address;
+          if (!address) return;
+          showPostal(false);
+          manual.current = false;
+          road.current = address;
+          change(address, "");
+          pending.current = map;
+          run(map ? address : "");
+          T((n) => n + 1);
+          if (!map) S("주소를 선택했어요.");
+          input.current?.scrollIntoView({ block: "center" });
+        },
+      }).embed(postal.current, { q: place.trim() });
+    } catch {
+      showPostal(false);
+      S("도로명 주소 찾기를 열지 못했어요. 검색창이나 지도를 이용해 주세요.");
+    }
+  }
   useEffect(() => () => geo.current?.abort(), []);
   async function locate(p: string) {
+    manual.current = !!p;
     pending.current = false;
     run("");
     const n = revision.current;
-    change("", p);
+    change(p ? road.current : "", p);
+    if (!p) road.current = "";
     if (!p) return;
+    if (road.current) {
+      S("선택한 도로명 주소에 집결지 핀을 지정했어요.");
+      return;
+    }
     S("선택한 위치의 주소를 찾고 있어요…");
     try {
       const ctl = (geo.current = new AbortController());
@@ -78,7 +154,9 @@ export function PlaceField({
           S(
             data.length
               ? ""
-              : "입력한 장소와 일치하는 결과가 없어요. 시·군·구와 도로명 주소를 함께 입력해 주세요.",
+              : road.current
+                ? "주소는 입력됐어요. 지도에 표시할 위치를 직접 선택해 주세요."
+                : "일치하는 위치가 없어요. 도로명·지번 주소 찾기를 이용해 주세요.",
           );
         } catch {
           if (!abort.signal.aborted)
@@ -95,9 +173,11 @@ export function PlaceField({
     };
   }, [query, retry]);
   function select(r: Result, keep = false) {
+    manual.current = false;
     const approximate = map && r.approximate;
     change(
-      approximate || (keep && !r.source) ? place : r.label.slice(0, 100),
+      road.current ||
+        (approximate || (keep && !r.source) ? place : r.label.slice(0, 100)),
       approximate ? "" : r.pin,
     );
     run("");
@@ -106,7 +186,7 @@ export function PlaceField({
       S(
         `건물 번호를 찾지 못해 ${r.label} 부근을 표시했어요. 지도에서 정확한 지점을 눌러 주세요.`,
       );
-    } else if (map) S(`검색한 위치 · ${r.label}`);
+    } else if (map) S(`검색한 위치 · ${road.current || r.label}`);
     pending.current = false;
     if (map) {
       O(true);
@@ -173,16 +253,24 @@ export function PlaceField({
           }}
           onCompositionEnd={(e) => {
             composing.current = false;
-            run(e.currentTarget.value);
+            run(manual.current ? "" : e.currentTarget.value);
           }}
           onChange={(e) => {
             pending.current = false;
+            showPostal(false);
+            road.current = "";
             const value = e.target.value;
-            change(
-              value,
-              pin && (!place || value.startsWith(place + " ")) ? pin : "",
-            );
-            run(composing.current ? "" : value);
+            if (!value) manual.current = false;
+            const retain =
+              !!pin &&
+              !!value &&
+              (!place ||
+                value.startsWith(place + " ") ||
+                (manual.current &&
+                  (value.startsWith(place) || place.startsWith(value))));
+            manual.current = retain;
+            change(value, retain ? pin : "");
+            run(composing.current || retain ? "" : value);
           }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
@@ -216,7 +304,7 @@ export function PlaceField({
         >
           {results.map((r, i) => (
             <button
-              key={r.label}
+              key={r.label + r.pin}
               type="button"
               id={"place-" + i}
               role="option"
@@ -252,7 +340,7 @@ export function PlaceField({
               aria-expanded={showSetup}
               onClick={() => setShowSetup(!showSetup)}
             >
-              <u>미리보기 카카오맵 연결 설정</u>
+              <u>카카오맵 연결 설정</u>
             </button>
             {showSetup && (
               <>
@@ -262,7 +350,7 @@ export function PlaceField({
                   주세요.
                 </p>
                 <input
-                  aria-label="등록할 미리보기 도메인"
+                  aria-label="등록할 사이트 주소"
                   readOnly
                   value={location.origin}
                   onClick={(e) => e.currentTarget.select()}
@@ -304,10 +392,28 @@ export function PlaceField({
           {status}
         </p>
       )}
+      <div className="tools">
+        <button
+          type="button"
+          aria-expanded={postalOpen}
+          onClick={() => (postalOpen ? showPostal(false) : void findRoad())}
+        >
+          {postalOpen ? "주소 찾기 닫기" : "도로명·지번 주소 찾기"}
+        </button>
+      </div>
+      {postalOpen && (
+        <div ref={postal} style={{ width: "100%", height: 380 }} />
+      )}
       {map && (
         <>
           <div className="place-controls">
-            <button type="button" onClick={search}>
+            <button
+              type="button"
+              onClick={() => {
+                showPostal(false);
+                search();
+              }}
+            >
               <Search size={16} />
               주소로 지도 보기
             </button>
@@ -315,6 +421,7 @@ export function PlaceField({
               type="button"
               onClick={() => {
                 pending.current = false;
+                showPostal(false);
                 run("");
                 O(!open);
               }}

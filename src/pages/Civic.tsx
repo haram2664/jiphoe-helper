@@ -1,10 +1,10 @@
 import { createContext, useContext, useState, type FormEvent } from "react";
+import {SocialAccounts} from './SocialAccounts';
 import {
   Bookmark,
   CalendarDays,
   ChevronRight,
   Flag,
-  Flame,
   LogOut,
   Plus,
   Search,
@@ -130,10 +130,12 @@ export function Account() {
   return (
     <div className="editor">
       <h2>{data.login ? "계정 관리" : register ? "회원가입" : "로그인"}</h2>
+      {!data.login && !register && <SocialAccounts loggedIn={false}/>}
       {data.login ? (
         <>
           <h3>{data.login} 님</h3>
           <p>참여한 집회마다 촛불 한 개가 모여요.</p>
+          <SocialAccounts loggedIn />
           {!localStorage.linked && (
             <div className="block">
               <p>
@@ -505,15 +507,5 @@ export function Votes({ e }: { e: Rally }) {
       )}
       {feedback}
     </div>
-  );
-}
-export function Candle({ n }: { n: number }) {
-  return (
-    <span className={n ? "wick lit" : "wick"} aria-hidden>
-      <Flame
-        size={17 + Math.min(15, Math.round(Math.log2(n + 1) * 3))}
-        fill={n ? "#ff9b2e" : "none"}
-      />
-    </span>
   );
 }

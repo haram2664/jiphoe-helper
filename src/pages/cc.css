@@ -1,0 +1,386 @@
+.rally {
+  color: #161719;
+  --line: #e9eaec;
+  letter-spacing: -0.01em;
+}
+.rally .wrap {
+  width: min(1000px, 91%);
+}
+.rally .bar {
+  height: 78px;
+  padding: 0;
+  gap: 20px;
+}
+.rally .bar .brand img {
+  width: 56px;
+  height: auto;
+}
+.rally .hamb {
+  width: 28px;
+}
+.rally .bar .temp {
+  background: #f6f6f7;
+  color: #202124;
+  font-size: 14px;
+  gap: 4px;
+}
+.rally .bar .temp svg:first-child {
+  color: #fa6623;
+}
+.rally .signin {
+  font-size: 15px;
+}
+.rally .primary.btn:not(.joined) {
+  background: #151515;
+  border-color: #151515;
+  color: white;
+}
+.rally .primary.btn:not(.joined):enabled:hover {
+  background: #333;
+}
+.rally .searchrow {
+  gap: 12px;
+}
+.rally .finder {
+  background: #f6f6f7;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  gap: 10px;
+}
+.rally .finder:focus-within {
+  border-color: #555;
+}
+.rally .finder input::placeholder {
+  color: #686b72;
+}
+.rally .finder,
+.rally .create {
+  height: 54px;
+}
+.rally .create {
+  border-radius: 12px;
+  gap: 6px;
+}
+.rally .cats {
+  gap: clamp(16px, 3.1vw, 38px);
+  border-bottom: 1px solid var(--line);
+  margin: 14px 0 32px;
+  padding: 0;
+}
+.rally .cats button {
+  height: 52px;
+  background: white;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0 2px;
+  color: #686a70;
+  font-size: 15px;
+}
+.rally .cats button[aria-pressed="true"],
+.rally .cats button:hover {
+  color: #111;
+  border-color: #161616;
+  font-weight: 700;
+}
+.rally .heading {
+  margin: 0 0 17px;
+}
+.rally .heading h1 {
+  letter-spacing: -0.02em;
+  font-size: 22px;
+}
+.rally .heading em {
+  color: #71747b;
+  font-weight: 600;
+  font-size: 19px;
+}
+.rally .cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.rally .cards article {
+  display: grid;
+  grid-template-columns: 30% minmax(0, 1fr);
+  border: 1px solid #e5e6e9;
+  box-shadow: none;
+  border-radius: 18px;
+}
+.rally .cards .art {
+  background: #f6f7f9;
+  aspect-ratio: auto;
+  max-height: none;
+  min-height: 0;
+}
+.cards .art span,
+.cards .save {
+  box-shadow: none;
+  color: #25272b;
+}
+.cards .art span {
+  top: 18px;
+  left: 18px;
+  border-radius: 7px;
+}
+.cards .save {
+  height: 38px;
+  width: 38px;
+}
+.cards .save.marked {
+  color: #e25517;
+}
+.cards .copy {
+  padding: 24px 28px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cards .titleLine button {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.cards .byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: #64676e;
+  margin: 5px 0 18px;
+}
+.cards .byline .tags {
+  margin: 0;
+  color: #686b72;
+  font-size: 14px;
+}
+.cards .meta {
+  color: #34363a;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-size: 15px;
+}
+.cards .meta svg {
+  color: #71747b;
+}
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 13px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.card-foot .people {
+  margin: 0;
+  color: #62656b;
+}
+.card-foot .people b {
+  color: #202124;
+}
+.card-foot .actions {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 8px;
+}
+.card-foot .btn {
+  min-width: 100px;
+  min-height: 44px;
+  font-size: 14px;
+}
+@media (max-width: 850px) {
+  .cards .copy {
+    padding: 20px;
+  }
+  .card-foot .btn {
+    min-width: 82px;
+  }
+  .rally .cards article {
+    grid-template-columns: 27% minmax(0, 1fr);
+  }
+  .cards .art span {
+    left: 10px;
+    top: 14px;
+    padding: 5px 8px;
+  }
+  .cards .save {
+    right: 9px;
+    top: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .rally .wrap {
+    width: calc(100% - 36px);
+  }
+  .rally .bar {
+    height: 64px;
+    gap: 14px;
+  }
+  .rally .bar .brand img {
+    width: 46px;
+  }
+  .rally .finder,
+  .rally .create {
+    height: 46px;
+  }
+  .rally .create {
+    padding: 0 13px;
+    font-size: 14px;
+    gap: 3px;
+  }
+  .rally .searchrow {
+    gap: 8px;
+  }
+  .rally .cats {
+    margin: 9px 0 22px;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .rally .cats button {
+    height: 46px;
+    font-size: 14px;
+    gap: 4px;
+  }
+  .rally .heading {
+    margin-bottom: 12px;
+  }
+  .rally .heading h1 {
+    font-size: 20px;
+  }
+  .cards .meta,
+  .cards .byline,
+  .cards .byline .tags {
+    font-size: 14px;
+  }
+  .cards .copy {
+    padding: 16px 18px;
+  }
+  .cards .titleLine button {
+    font-size: 20px;
+  }
+  .card-foot {
+    gap: 6px;
+    padding-top: 13px;
+    margin-top: 8px;
+  }
+  .card-foot .btn {
+    min-width: 76px;
+    padding: 8px;
+  }
+}
+@media (max-width: 620px) {
+  .rally .cards article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rally .cards .art {
+    height: 128px;
+  }
+  .cards .art span {
+    left: 14px;
+  }
+  .cards .save {
+    right: 12px;
+  }
+  .cards .byline {
+    margin-bottom: 14px;
+  }
+  .rally .cats button {
+    flex-direction: column;
+    height: 62px;
+    justify-content: center;
+    font-size: 13px;
+    padding: 0;
+  }
+  .rally .cats button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .rally .cats {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .card-foot {
+    flex-wrap: wrap;
+  }
+  .card-foot .actions {
+    flex: 1;
+    min-width: 160px;
+  }
+}
+@media (max-width: 420px) {
+  .card-foot .actions {
+    flex-basis: 100%;
+  }
+  .card-foot {
+    border: none;
+    margin-top: 0;
+    padding-top: 3px;
+    gap: 14px;
+  }
+}
+.rally .art .vigil {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 68%, #71403477, transparent 65%),
+    linear-gradient(165deg, #191a2b 0%, #3c2d40 60%, #281f30 100%);
+}
+.vigil::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  filter: blur(2px);
+  opacity: 0.72;
+  background:
+    radial-gradient(circle at 6% 61%, #fca45088 2px, transparent 5px),
+    radial-gradient(circle at 13% 56%, #ffaa6955 3px, transparent 6px),
+    radial-gradient(circle at 24% 62%, #ffe39677 1px, transparent 4px),
+    radial-gradient(circle at 84% 59%, #ffb149aa 2px, transparent 5px),
+    radial-gradient(circle at 92% 50%, #ffbe735e 3px, transparent 7px),
+    radial-gradient(circle at 97% 61%, #ff823199 2px, transparent 6px),
+    radial-gradient(circle at 74% 54%, #ffdb9a66 1px, transparent 4px);
+}
+.vigil .glass-lights {
+  position: absolute;
+  top: 14%;
+  width: 92%;
+  height: 86%;
+  max-height: 230px;
+  overflow: visible;
+}
+.vigil:has(.votive) {
+  background:
+    radial-gradient(
+      ellipse at 50% 53%,
+      #8d4d2a 0%,
+      #623536 22%,
+      transparent 62%
+    ),
+    linear-gradient(165deg, #191a2b, #39293c 60%, #211b29);
+}
+.cards .art .save {
+  background: #ffffffed;
+  color: #1b1c20;
+}
+.cards .art .save.marked {
+  color: #c54b13;
+}
+.rally .card-foot .people {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-foot .people span {
+  font-size: 13px;
+}
+.card-foot .actions {
+  flex-shrink: 0;
+}
+@media (max-width: 620px) {
+  .rally .cards .art {
+    height: 152px;
+  }
+}

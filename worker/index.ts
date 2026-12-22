@@ -1,6 +1,8 @@
 import auth, { identity, type Env } from "./account";
+import social from './social';
 import admin from "./admin";
 import { review } from "./review";
+import {masked} from '../src/rallyAi';
 import { kst, type Draft } from "../src/fields";
 import { places } from "./places";
 import community, { exists } from "./community";
@@ -29,6 +31,7 @@ app.use("*", async (c, next) => {
 
 app.get("/health", (c) => c.json({ ok: true }));
 
+app.route('/account/social',social);
 app.route("/account", auth);
 app.route("/admin", admin);
 app.route("/community", community);
@@ -96,13 +99,13 @@ app.get("/reports/:id", async (c) =>
         "SELECT id,message,created FROM reports WHERE event>100 AND event=? AND event IN (SELECT id+100 FROM public_rallies) ORDER BY id DESC LIMIT 100",
       )
         .bind(c.req.param("id"))
-        .all()
-    ).results,
+      .all<{id:number;message:string;created:number}>()
+    ).results.map(row=>({...row,message:masked(row.message)})),
   ),
 );
 app.post("/reports/:id", async (c) => {
   const id = Number(c.req.param("id"));
-  const message = clean((await c.req.json().catch(() => ({}))).message, 300);
+  const message = masked(clean((await c.req.json().catch(() => ({}))).message, 300));
   if (
     !Number.isInteger(id) ||
     id < 0 ||

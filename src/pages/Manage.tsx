@@ -1,6 +1,7 @@
-import { Candles } from "./RallyIcons";
+import { Candles, goalOf } from "./RallyIcons";
 import { scoped } from "./community";
 import { KoreanDate } from "./KoreanDate";
+import {DraftAssist} from './RallyAi';
 import { useLayoutEffect, useState } from "react";
 import { readTab, writeTab, useTabField } from "./workspace";
 import { PlaceField } from "./PlaceField";
@@ -37,14 +38,25 @@ export function Editor({
   const [draft] = useState(() =>
     readTab<{ data: Draft; rep: string } | null>(workKey, null),
   );
-  const [d, set] = useState<Draft>(
-      () =>
+  const [d, set] = useState<Draft>(() => {
+      const initial =
         draft?.data ??
-        local(
+        local<Draft>(
           key,
           e?.custom ?? { ...blank, host: profile().nick, mode: "개인 집회" },
-        ),
-    ),
+        );
+      if (e) return initial;
+      return {
+        ...initial,
+        mode:
+          initial.mode === "1인 시위"
+            ? "1인 시위"
+            : initial.kind === "단체"
+              ? "일반 집회"
+              : "개인 집회",
+        kind: initial.mode === "1인 시위" ? "개인" : initial.kind,
+      };
+    }),
     [rep, R] = useState(
       () =>
         draft?.rep ??
@@ -56,6 +68,16 @@ export function Editor({
     [filing, showFiling] = useTabField(key + "filing", false),
     [saved, S] = useState(false);
   const [original] = useState({ d, rep });
+  const [hosts] = useState<Record<string, string>>(() => ({
+    개인: profile().nick,
+    단체: "",
+    [d.kind]: d.host,
+  }));
+  const mode = d.mode === "대중집회" ? "일반 집회" : d.mode;
+  const legacy =
+    !!e && (e.kind === "단체") !== ["일반 집회", "대중집회"].includes(e.mode);
+  const selectedType =
+    legacy && e.kind === d.kind && e.mode === d.mode ? "legacy" : mode;
   useLayoutEffect(() => {
     if (d !== original.d || rep !== original.rep)
       writeTab(workKey, { data: d, rep });
@@ -163,7 +185,7 @@ export function Editor({
         <h2>공개 전 미리보기</h2>
         <p>카드와 상세 화면에 공개할 정보를 확인해 주세요.</p>
         <div className="art">
-          <Candles count={participantCount} />
+          <Candles count={participantCount} goal={goalOf(d)} />
           <span>{d.cat}</span>
         </div>
         <h3>{d.title}</h3>
@@ -253,21 +275,7 @@ export function Editor({
         작성 중인 내용은 이 탭에 자동 저장돼요. 대표자 이름 외에는 모두
         공개돼요. * 표시는 필수예요.
       </p>
-      <div className="choices">
-        {["개인", "단체"].map((x) => (
-          <button
-            key={x}
-            type="button"
-            aria-pressed={d.kind === x}
-            onClick={() =>
-              x !== d.kind &&
-              update({ kind: x, host: x === "개인" ? profile().nick : "" })
-            }
-          >
-            {x} 주최
-          </button>
-        ))}
-      </div>
+      {!e&&<DraftAssist draft={d} update={update}/>}
       {e && (
         <label>
           모집 상태
@@ -283,14 +291,44 @@ export function Editor({
       <label>
         집회 유형
         <select
-          value={d.mode === "대중집회" ? "일반 집회" : d.mode}
-          onChange={(x) => update({ mode: x.target.value, expected: "" })}
+          name="rallyType"
+          value={selectedType}
+          disabled={participantCount > 0}
+          onChange={(x) => {
+            const previous = x.target.value === "legacy" && e;
+            const next = previous ? previous.mode : x.target.value;
+            const kind = previous
+              ? previous.kind
+              : next === "일반 집회"
+                ? "단체"
+                : "개인";
+            hosts[d.kind] = d.host;
+            update({
+              mode: next,
+              kind,
+              host: hosts[kind],
+              expected: next === original.d.mode ? original.d.expected : "",
+            });
+          }}
         >
-          {["일반 집회", "개인 집회", "1인 시위"].map((m) => (
-            <option key={m}>{m}</option>
-          ))}
+          <option>개인 집회</option>
+          <option value="일반 집회">단체 집회</option>
+          <option>1인 시위</option>
+          {legacy && (
+            <option value="legacy">
+              기존 {e.kind} 주최 ·{" "}
+              {e.mode === "1인 시위"
+                ? "1인 교대"
+                : e.mode === "개인 집회"
+                  ? "시간대별 참여"
+                  : "전체 일정 참여"}
+            </option>
+          )}
         </select>
       </label>
+      {participantCount > 0 && (
+        <p className="note">참여자가 있어 유형은 바꿀 수 없어요.</p>
+      )}
       {posts.some((p) => p.mine || String(p.id) === d.claim) && (
         <label>
           기존 주장 가져오기
@@ -392,8 +430,16 @@ export function Editor({
         pin={d.pin}
         change={(place, pin) => update({ place, pin })}
       />
-      {!["개인 집회", "1인 시위"].includes(d.mode) &&
-        field("expected", "예상 인원(명)", true, "number")}
+      {!["개인 집회", "1인 시위"].includes(d.mode) && (
+        <>
+          {field("expected", "예상 인원(명)", true, "number")}
+          <p className="note">
+            {e && goalOf(e)
+              ? `촛불 기준은 최초 목표 ${goalOf(e).toLocaleString()}명으로 유지돼요.`
+              : "처음 등록한 예상 인원이 촛불 목표가 돼요. 목표의 10%마다 한 개씩 켜져요."}
+          </p>
+        </>
+      )}
       {field("goal", "개최 목적", true, "area", 240)}
       {field("tags", "태그 · 띄어쓰기로 구분")}
       <h3>현장 안내</h3>

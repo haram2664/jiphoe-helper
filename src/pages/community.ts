@@ -1,6 +1,11 @@
 import type { Draft } from "../fields";
 export * from "../fields";
-export type Entry = { id: number; data: Draft; mine: boolean };
+export type Entry = {
+  id: number;
+  data: Draft;
+  mine: boolean;
+  check?: import("../fields").PoliceCheck;
+};
 export type Party = {
   id: number;
   event: number;

@@ -1,4 +1,5 @@
 /// <reference types="kakao.maps.d.ts" />
+import { photon } from "../photon";
 export type Result = {
   label: string;
   address: string;
@@ -15,7 +16,7 @@ export function retryKakao() {
 }
 export function koreaMap() {
   return (loading ??= new Promise<boolean>((resolve) => {
-    const timer = setTimeout(() => resolve(false), 9000);
+    const timer = setTimeout(() => resolve(false), 4000);
     const done = (ok: boolean) => {
       clearTimeout(timer);
       resolve(ok);
@@ -100,6 +101,12 @@ function matches(query: string, item: Result) {
   const normalize = (s: string) =>
     s
       .toLowerCase()
+      .replace(
+        /(서울|부산|인천|대구|광주|대전|울산)(?:특별시|광역시|시)(?=\s|$)/g,
+        "$1",
+      )
+      .replace(/전북특별자치도|전라북도/g, "전북")
+      .replace(/강원특별자치도|강원도/g, "강원")
       .replace(/[\s·()]/g, "")
       .replace(/i-?park/g, "아이파크");
   const label = normalize(item.label);
@@ -107,10 +114,14 @@ function matches(query: string, item: Result) {
   return parts.every((part) => {
     const word = normalize(part);
     if (
-      item.approximate &&
       word.endsWith("구") &&
-      parts.some((p) => p.endsWith("시")) &&
-      !item.address.split(/\s+/).some((p) => p.endsWith("구"))
+      parts.some(
+        (p) =>
+          p.endsWith("시") || /^(서울|부산|인천|대구|광주|대전|울산)$/.test(p),
+      ) &&
+      !item.address.split(/\s+/).some((p) => p.endsWith("구")) &&
+      !item.source &&
+      parts.length >= 3
     )
       return true;
     if (/^\d+(-\d+)?$/.test(word))
@@ -121,7 +132,7 @@ function matches(query: string, item: Result) {
 export function previewWithoutKakao() {
   return (
     location.hostname.endsWith(".preview-ncp.baze.cloud") &&
-    typeof kakao === "undefined"
+    !window.kakao?.maps?.services
   );
 }
 export async function lookup(
@@ -136,28 +147,36 @@ export async function lookup(
   if (cached) return cached;
   let data: Result[] = [];
   if (await koreaMap()) data = await domestic(value, reverse).catch(() => []);
+  if (!reverse) data = data.filter((item) => matches(value, item));
   signal.throwIfAborted();
   if (!data.length) {
-    const fallbackKey = reverse
-      ? key
-      : "q=" + encodeURIComponent(value.replace(/아이파크/g, " I-PARK").trim());
-    const response = await fetch("/api/places?" + fallbackKey, { signal });
-    if (!response.ok) throw Error();
-    data = await response.json();
+    async function fallback(text: string): Promise<Result[]> {
+      try {
+        return await photon(
+          reverse ? "" : text,
+          reverse ? text : "",
+          AbortSignal.any([signal, AbortSignal.timeout(4500)]),
+        );
+      } catch {
+        signal.throwIfAborted();
+        const response = await fetch(
+          "/api/places?" + (reverse ? "pin=" : "q=") + encodeURIComponent(text),
+          { signal },
+        );
+        if (!response.ok) throw Error();
+        return response.json();
+      }
+    }
+    data = await fallback(value.replace(/아이파크/g, " I-PARK").trim());
     if (!reverse) data = data.filter((item) => matches(value, item));
     const road = !reverse && value.match(/^(.+(?:로|길))\s+\d+(?:-\d+)?$/);
     if (!data.length && road) {
-      const nearby = await fetch(
-        "/api/places?q=" + encodeURIComponent(road[1]),
-        { signal },
-      );
-      if (nearby.ok)
-        data = ((await nearby.json()) as Result[])
-          .map((item) => ({
-            ...item,
-            approximate: true,
-          }))
-          .filter((item) => matches(road[1], item));
+      data = (await fallback(road[1]))
+        .map((item) => ({
+          ...item,
+          approximate: true,
+        }))
+        .filter((item) => matches(road[1], item));
     }
   }
   if (!reverse) {
@@ -165,8 +184,14 @@ export async function lookup(
     if (exact.length) data = exact;
     else if (data.some((item) => item.source)) data = [];
     data = data.filter(
-      (item, i) => data.findIndex((other) => other.label === item.label) === i,
+      (item, i) =>
+        data.findIndex(
+          (other) => other.label === item.label && other.pin === item.pin,
+        ) === i,
     );
+    if (/(?:로|길)\s+\d+(?:-\d+)?$/.test(value)) {
+      data.sort((a, b) => Number(!!a.name) - Number(!!b.name));
+    }
   }
   if (data.length) {
     if (cache.size >= 40) cache.delete(cache.keys().next().value!);

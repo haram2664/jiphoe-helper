@@ -1,1 +1,1 @@
-export const content = {title:"집회도우미"};
+export const content = {title:"CC"};
