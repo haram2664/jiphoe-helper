@@ -22,6 +22,7 @@ app.use("*", async (c, next) => {
   if (
     c.req.method === "POST" &&
     !c.req.path.startsWith("/api/account/") &&
+    c.req.path !== '/api/community/discover' &&
     !c.get("person")
   )
     return c.json({ error: "로그인 후 이용해 주세요." }, 401);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { request } from "./community";
 import "./social.css";
 
-const names = { kakao: "카카오", google: "구글", naver: "네이버" };
+const names = { kakao: "카카오", google: "구글", naver: "네이버", x: "X", facebook: "페이스북" };
 type Provider = {
   name: keyof typeof names;
   ready: boolean;
@@ -130,12 +130,16 @@ export function SocialAccounts({ loggedIn }: { loggedIn: boolean }) {
                 <path fill="#FBBC05" d="M5.84 14.1a6.62 6.62 0 0 1 0-4.2V7.06H2.15a11 11 0 0 0 0 9.88Z"/>
                 <path fill="#EA4335" d="M12 5.37c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.85 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/>
               </svg>
+            ) : p.name === 'x' ? (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7l-5.5-7.2L4.5 22H1.4l8-9.1L.8 2H8l5 6.6L18.9 2ZM17.8 20h1.9L7 3.9H5L17.8 20Z"/></svg>
+            ) : p.name === 'facebook' ? (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M14 24V14h3.4l.6-4h-4V7.4C14 6.3 14.5 5 16.4 5H18V1.6a22 22 0 0 0-3.2-.3C11.5 1.3 9.5 3.4 9.5 7v3H6v4h3.5v10Z"/></svg>
             ) : (
               "N"
             )}
           </span>
           {names[p.name]}
-          {!loggedIn ? "로 로그인" : ""}
+          {!loggedIn ? (p.name==='facebook'?'으로 로그인':'로 로그인') : ''}
           <small>
             {p.onlyLogin
               ? "연결됨 · 유일한 로그인 수단"

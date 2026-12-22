@@ -48,12 +48,29 @@ admin.put("/", async (c) => {
   const b = await c.req.json().catch(() => null);
   if (
     !b ||
-    !["hide", "resolve", "receipt"].includes(b.kind) ||
+    !["hide", "resolve", "receipt", "delete"].includes(b.kind) ||
     !Number.isSafeInteger(b.id) ||
     typeof b.on !== "boolean"
   )
     return bad(c, "관리 대상을 확인해 주세요.");
   const db = c.env.DB;
+  if (b.kind === 'delete') {
+    if (!b.on || b.id <= 100) return bad(c,'삭제할 집회를 확인해 주세요.');
+    const raw = await db.prepare('SELECT data FROM rallies WHERE id=?-100').bind(b.id).first<string>('data');
+    if (!raw) return bad(c,'이미 삭제된 집회예요.',404);
+    const rally = JSON.parse(raw);
+    if (signature(rally) !== b.signature) return bad(c,'집회 정보가 바뀌었어요. 새로고침 후 다시 확인해 주세요.',409);
+    const absent = 'NOT EXISTS (SELECT 1 FROM rallies WHERE id=?1-100)';
+    const [removed] = await db.batch([
+      db.prepare('DELETE FROM rallies WHERE id=?-100 AND data=?').bind(b.id,raw),
+      ...['attendance','bookmarks','shifts','reports','ballots','slogans','stages','programs','rally_checks','parties'].map(table=>
+        db.prepare(`DELETE FROM ${table} WHERE event=?1 AND ${absent}`).bind(b.id)),
+      db.prepare(`DELETE FROM moderation WHERE kind='hide' AND target=?1 AND ${absent}`).bind(b.id),
+      db.prepare(`DELETE FROM rally_covers WHERE id=?2 AND ${absent} AND NOT EXISTS(SELECT 1 FROM rallies WHERE json_extract(data,'$.cover')=?2)`).bind(b.id,rally.cover||null),
+    ]);
+    if (!removed.meta.changes) return bad(c,'집회 정보가 바뀌었어요. 다시 확인해 주세요.',409);
+    return c.json({ok:true});
+  }
   if (b.kind === "receipt") {
     const raw = await db
       .prepare("SELECT data FROM rallies WHERE id=?")

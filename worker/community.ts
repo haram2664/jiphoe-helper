@@ -1,5 +1,5 @@
 import services from "./services";
-import {assist} from './rallyAi';
+import {assist, discover} from './rallyAi';
 import { checkOf, police, signature } from "./police";
 import actions from "./board";
 import { Hono } from "hono";
@@ -25,6 +25,7 @@ export async function exists(db: D1Database, id: number, active = false) {
     .first());
 }
 api.post('/assist',assist);
+api.post('/discover',discover);
 api.get('/avatar/:revision',async c=>{
   const person=c.get('person');
   if(!person)return c.notFound();

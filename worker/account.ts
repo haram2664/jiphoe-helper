@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bad, rateLimited, type Bindings } from "./lib";
 export type Env = {
-  Bindings: Bindings & Partial<Record<`${'KAKAO'|'NAVER'|'GOOGLE'}_CLIENT_${'ID'|'SECRET'}`,string>>;
+  Bindings: Bindings & Partial<Record<`${'KAKAO'|'NAVER'|'GOOGLE'|'X'|'FACEBOOK'}_CLIENT_${'ID'|'SECRET'}`,string>>;
   Variables: { person: string; login: string };
 };
 export async function digest(s: string) {

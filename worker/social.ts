@@ -27,6 +27,20 @@ function providers(e: Env["Bindings"]) {
       token: "https://nid.naver.com/oauth2.0/token",
       profile: "https://openapi.naver.com/v1/nid/me",
     },
+    x: {
+      id: e.X_CLIENT_ID,
+      secret: e.X_CLIENT_SECRET,
+      auth: 'https://x.com/i/oauth2/authorize',
+      token: 'https://api.x.com/2/oauth2/token',
+      profile: 'https://api.x.com/2/users/me',
+    },
+    facebook: {
+      id: e.FACEBOOK_CLIENT_ID,
+      secret: e.FACEBOOK_CLIENT_SECRET,
+      auth: 'https://www.facebook.com/v27.0/dialog/oauth',
+      token: 'https://graph.facebook.com/v27.0/oauth/access_token',
+      profile: 'https://graph.facebook.com/v27.0/me?fields=id,name',
+    },
   };
 }
 function callback(name:string, requestUrl:string){
@@ -82,7 +96,7 @@ social.post("/:name/:action", async (c) => {
   if (action !== (person ? "link" : "login"))
     return bad(c, "로그인 상태가 바뀌었어요. 새로고침해 주세요.");
   if (!p.id || !p.secret) return bad(c, "아직 연결 준비 중이에요.");
-  const browser = crypto.randomUUID(),
+  const browser = crypto.randomUUID()+crypto.randomUUID(),
     state = crypto.randomUUID();
   await db.batch([
     db.prepare("DELETE FROM social_states WHERE expires<=?").bind(Date.now()),
@@ -102,6 +116,14 @@ social.post("/:name/:action", async (c) => {
     params.set("prompt", "select_account");
   }
   if (name === "kakao") params.set("prompt", "select_account");
+  if (name === 'facebook') params.set('scope','public_profile');
+  if (name === 'x') {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(browser));
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+    params.set('scope','tweet.read users.read');
+    params.set('code_challenge_method','S256');
+    params.set('code_challenge',challenge);
+  }
   return c.json({ url: p.auth + "?" + params });
 });
 social.get("/:name/callback", async (c) => {
@@ -132,19 +154,23 @@ social.get("/:name/callback", async (c) => {
   let stage = "token";
   try {
     // The Worker supports manual or follow, not error. Never forward credentials on redirects.
+    const headers = new Headers({'Content-Type':'application/x-www-form-urlencoded'});
+    const body = new URLSearchParams({
+      grant_type:'authorization_code', code, redirect_uri:callback(name,c.req.url),
+    });
+    if (name === 'x') {
+      headers.set('Authorization','Basic '+btoa(`${p.id.trim()}:${p.secret.trim()}`));
+      body.set('code_verifier',browser);
+    } else {
+      body.set('client_id',p.id.trim());
+      body.set('client_secret',p.secret.trim());
+      if(name!=='facebook')body.set('state',state);
+    }
     const token = await fetch(p.token, {
       method: "POST",
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: p.id.trim(),
-        client_secret: p.secret.trim(),
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: callback(name,c.req.url),
-        state,
-      }).toString(),
+      headers, body:body.toString(),
     });
     if (token.status >= 300 && token.status < 400) return finish("token");
     const { access_token, error, error_code } = await token.json<{
@@ -169,14 +195,15 @@ social.get("/:name/callback", async (c) => {
     if (!profile.ok) return finish("profile");
     const info = await profile.json<{
       sub?: string;
-      id?: number;
+      id?: number|string;
+      data?: { id?:string; name?:string; username?:string };
       name?: string;
       kakao_account?: {profile?:{nickname?:string}};
       properties?: {nickname?:string};
       response?: { id?: string; name?:string; nickname?:string };
     }>();
     const id =
-      name === "google"
+      name === 'x' ? info.data?.id : name === "google"
         ? info.sub
         : name === "naver"
           ? info.response?.id
@@ -185,7 +212,10 @@ social.get("/:name/callback", async (c) => {
       return finish("profile");
     stage = "failed";
     const subject = await digest(name + ":" + id);
-    const display = name==='google'?info.name:name==='naver'?(info.response?.name||info.response?.nickname):(info.kakao_account?.profile?.nickname||info.properties?.nickname);
+    const display = name==='x' ? info.data?.name || info.data?.username
+      : name==='google'||name==='facebook' ? info.name
+      : name==='naver' ? info.response?.name||info.response?.nickname
+      : info.kakao_account?.profile?.nickname||info.properties?.nickname;
     async function syncName(account:string){
       if(typeof display!=='string'||!display.trim())return;
       await db.prepare(`INSERT INTO account_profiles(person,social_name) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET social_name=excluded.social_name`)

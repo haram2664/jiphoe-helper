@@ -370,3 +370,7 @@
 .admin-panel section button {
   margin-top: 10px;
 }
+.admin-panel section .danger {margin-left:8px;color:#fff;background:#b32936;border-color:#b32936}
+.admin-panel .delete-check {margin-top:12px;padding:16px;border-radius:15px;background:var(--ui-soft);overflow-wrap:anywhere}
+.rally .cards .owner-edit {display:inline-flex;align-items:center;gap:5px;background:var(--ui-soft);border-radius:20px;padding:7px 11px;font-size:13px;font-weight:700;color:var(--blue);white-space:nowrap;flex:none}
+.rally .cards .byline:has(.owner-edit){flex-wrap:wrap;overflow:visible}

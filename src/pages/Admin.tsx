@@ -1,5 +1,5 @@
 import { useContext, useRef, useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Trash2 } from "lucide-react";
 import { Civic } from "./Civic";
 import { checkLabel, type PoliceCheck } from "../fields";
 
@@ -27,7 +27,7 @@ type Dashboard = {
   }[];
 };
 type Change = {
-  kind: "hide" | "resolve" | "receipt";
+  kind: "hide" | "resolve" | "receipt" | "delete";
   id: number;
   on: boolean;
   signature?: string;
@@ -43,11 +43,13 @@ export function Admin() {
   const { load } = useContext(Civic);
   const key = useRef("");
   const [data, set] = useState<Dashboard | null>(null),
+    [deleting,confirmDelete] = useState<number>(),
     [busy, wait] = useState(false),
     [msg, tell] = useState(""),
     [flags, tab] = useState(false),
     [q, search] = useState("");
   function logout() {
+    confirmDelete(undefined);
     key.current = "";
     set(null);
     search("");
@@ -57,6 +59,7 @@ export function Admin() {
   async function access(change?: Change) {
     if (busy) return;
     wait(true);
+    confirmDelete(undefined);
     tell("");
     const headers = {
       Authorization: "Bearer " + encodeURIComponent(key.current),
@@ -83,7 +86,7 @@ export function Admin() {
       set(await send());
       if (change)
         tell(
-          change.kind === "receipt"
+          change.kind === 'delete' ? '집회를 삭제했어요.' : change.kind === "receipt"
             ? "신고 확인 상태를 변경했어요."
             : change.kind === "hide"
               ? change.on
@@ -276,6 +279,12 @@ export function Admin() {
                   >
                     {e.hidden ? "다시 공개" : "집회 숨기기"}
                   </button>
+                  {deleting===e.id ? <div className="delete-check" role="alert">
+                    <strong>‘{e.title}’ 집회를 영구 삭제할까요?</strong>
+                    <p>참여·저장 기록, 파티, 구호·투표, 발표와 현장 제보도 삭제되며 되돌릴 수 없어요. 후원 내역과 운영자 신고 기록은 남아요.</p>
+                    <button className="btn" onClick={()=>confirmDelete(undefined)}>취소</button>
+                    <button className="btn danger" disabled={busy} onClick={()=>void access({kind:'delete',id:e.id,signature:e.signature,on:true})}>영구 삭제</button>
+                  </div> : <button className="btn danger" disabled={busy} onClick={()=>confirmDelete(e.id)}><Trash2 size={16}/>집회 삭제</button>}
                 </section>
               ))}
             </>

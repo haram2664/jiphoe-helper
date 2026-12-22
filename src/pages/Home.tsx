@@ -5,12 +5,14 @@ import {Changes,rememberSchedules} from './RallyAi';
 import {snapshot} from '../rallyAi';
 import { Result } from "./Support";
 import { Civic, MenuPanel, Account, Timeline, LinkTools } from "./Civic";
-import { Menu } from "lucide-react";
+import { Menu, Compass, UserRound, Sparkles, ArrowUp, LoaderCircle, ArrowUpRight } from "lucide-react";
 import { kst, slots, categories } from "../fields";
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { hostedMatches } from './recommend';
 import {
   Plus,
+  Pencil,
+  Map as MapIcon,
   Bookmark,
   Search,
   Bell,
@@ -37,6 +39,8 @@ import "./rally.css";
 import "./community.css";
 import "./civic.css";
 import "./cc.css";
+import './arrival.css';
+import { RallyMap } from './RallyMap';
 import { Profile, Avatar } from "./Profile";
 import { profile, scoped, request, formatDate, type Community } from "./community";
 import { Editor, Parties, Filing } from "./Manage";
@@ -65,6 +69,14 @@ function Popup({
   restoreTop: number;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  function dismiss(){
+    const panel=ref.current;
+    if(!panel || matchMedia('(prefers-reduced-motion: reduce)').matches)return close();
+    if(panel.classList.contains('leaving'))return;
+    panel.classList.add('leaving');
+    const end=()=>{if(panel.isConnected)close()};
+    Promise.allSettled(panel.getAnimations().map(a=>a.finished)).then(end);
+  }
   useEffect(() => {
     ref.current?.showModal();
     if (ref.current && restoreTop) ref.current.scrollTop = restoreTop;
@@ -103,13 +115,13 @@ function Popup({
         )
           el.setCustomValidity("");
       }}
-      onCancel={close}
+      onCancel={e=>{e.preventDefault();dismiss()}}
       onClick={(e) => {
-        if (!protect && e.target === ref.current) close();
+        if (!protect && e.target === ref.current) dismiss();
       }}
     >
       <div className="inside">
-        <button className="close" aria-label="닫기" onClick={close}>
+        <button className="close" aria-label="닫기" onClick={dismiss}>
           <X />
         </button>
         {children}
@@ -118,6 +130,24 @@ function Popup({
   );
 }
 export default function Home() {
+  const [mapView,setMapView]=useState(false);
+  const [home,setHome]=useState(true),[phrase,type]=useState(''),[finding,wait]=useState(false);
+  const [hits,results]=useState<Record<number,string>|null>(null),[fallback,warn]=useState(false);
+  const searchId=useRef(0);
+  async function discover(text:string){
+    if(!text.trim()||finding)return;
+    const id=++searchId.current;
+    type(text);wait(true);warn(false);
+    try{
+      const r=await request<{matches:Record<number,string>}>('/discover',{text:text.trim()});
+      if(id!==searchId.current)return;
+      results(r.matches);Q('');
+    }catch{
+      if(id!==searchId.current)return;
+      results(null);warn(true);Q(text.trim());
+    }
+    wait(false);setHome(false);C(0);P(0);S('추천순');window.scrollTo(0,0);
+  }
   const [page, P] = useState(0),
     [cat, C] = useState(0),
     [q, Q] = useState(""),
@@ -192,7 +222,8 @@ export default function Home() {
         login: data.login,
         page,
         cat,
-        q,
+        browse: !home && hits===null && !fallback,
+        mapView,
         sort,
         custom,
         modal,
@@ -202,7 +233,7 @@ export default function Home() {
     save();
     window.addEventListener("pagehide", save);
     return () => window.removeEventListener("pagehide", save);
-  }, [status, data.login, page, cat, q, sort, custom, modal, target]);
+  }, [status, data.login, page, cat, home,mapView,hits,fallback,sort, custom, modal, target]);
   async function load(background = false) {
     if (background && reading.current) return;
     reading.current = true;
@@ -234,7 +265,8 @@ export default function Home() {
               login: string;
               page: number;
               cat: number;
-              q: string;
+              browse?: boolean;
+              mapView?: boolean;
               sort: string;
               custom: string;
               modal: number;
@@ -244,7 +276,7 @@ export default function Home() {
             if (last && last.login === latest.login) {
               P(last.page);
               C(last.cat);
-              Q(last.q);
+              if(last.browse){setHome(false);setMapView(!!last.mapView)}
               S(last.sort);
               customize(last.custom);
               const focus = latest.entries.find((e) => e.id === last.target);
@@ -298,7 +330,7 @@ export default function Home() {
     };
   }, []);
   const count = (e: Rally) => data.totals[e.id] || 0;
-  const nearby = sort === "위치순";
+  const nearby = !home && !mapView && sort === "위치순";
   const location = useNearby(nearby);
   const distances = new Map(all.map((e) => [e.id, meters(e, location.point)]));
   const distance = (e: Rally) => distances.get(e.id) ?? Infinity;
@@ -315,10 +347,10 @@ export default function Home() {
     Math.min(18, 2.5 * Math.log2(count(e) + 1)) +
     7 /
       (1 + Math.max(0, Date.parse(e.start + "+09:00") - Date.now()) / 86400000);
-  const list = all
+  const list = home ? [] : all
     .filter(
       (e) =>
-        (page === 0 || (page === 1 ? joined : saved).includes(e.id)) &&
+        (!hits||!!hits[e.id]) && (page === 0 || (page === 1 ? joined : saved).includes(e.id)) &&
         (!cat ||
           (cat === 6
             ? !custom.trim()
@@ -342,6 +374,8 @@ export default function Home() {
     );
   function change(i: number) {
     if (i && !data.login) return open(30);
+    setMapView(false);
+    searchId.current++;wait(false);setHome(false);results(null);warn(false);
     P(i);
     C(0);
     Q("");
@@ -418,26 +452,29 @@ export default function Home() {
   );
   return (
     <Civic.Provider value={{ data, open, change, load, target, modal }}>
-      <div className="rally">
+      <div className={'rally edition '+(home?'welcome':'browse')}>
         <a href="#main" className="skip">
           본문 바로가기
         </a>
         <header>
           <div className="wrap bar">
             <button
+              className="brand"
+              aria-label="candlecollect 홈"
+              onClick={() => {change(0);setHome(true);type('')}}
+            >
+              <img width="56" height="36" src="/cc.png" alt="candlecollect" />
+            </button>
+            <button className="explore" aria-pressed={!home&&!mapView&&!page} onClick={()=>change(0)}><Compass size={18}/>둘러보기</button>
+            <button className="publish" disabled={status==='loading'} onClick={()=>open(23)}><Plus size={17}/>집회 만들기</button>
+            <button className="geo-tab" aria-pressed={mapView} onClick={()=>{change(0);setMapView(true)}}><MapIcon size={18}/>지도</button>
+            <button
               className="hamb"
               aria-label="메뉴 열기"
               aria-expanded={modal === 29}
               onClick={() => open(29)}
             >
-              <Menu size={25} />
-            </button>
-            <button
-              className="brand"
-              aria-label="candlecollect 홈"
-              onClick={() => change(0)}
-            >
-              <img width="56" height="36" src="/cc.png" alt="candlecollect" />
+              <Menu size={18} /><span>메뉴</span>
             </button>
             <button
               className={
@@ -450,7 +487,7 @@ export default function Home() {
                 localStorage.setItem("lastActivity", signature);
               }}
             >
-              <Bell size={23} />
+              <Bell size={19} />
             </button>
             {data.login ? (
               <button aria-label="내 프로필" onClick={() => open(22)}>
@@ -458,12 +495,26 @@ export default function Home() {
               </button>
             ) : (
               <button className="signin" onClick={() => open(30)}>
-                로그인
+                <UserRound size={17}/>로그인
               </button>
             )}
           </div>
         </header>
-        <main id="main" className="wrap">
+        {home?<main key="home" id="main" className="landing">
+          <div className="question-box">
+            <h1>어떤 집회를 찾고 있나요?</h1>
+            <form className="ask" onSubmit={e=>{e.preventDefault();void discover(phrase)}}>
+              <Sparkles aria-hidden size={25}/>
+              <input name="query" enterKeyHint="search" aria-label="AI 집회 검색" autoComplete="off" maxLength={180} value={phrase} readOnly={finding} onChange={e=>type(e.target.value)} placeholder="AI에게 원하는 집회를 말해 보세요…"/>
+              <button aria-label="AI 검색 실행" disabled={finding||!phrase.trim()}>{finding?<LoaderCircle className="turn"/>:<ArrowUp size={25}/>}</button>
+            </form>
+            {finding?<p role="status">AI가 공개 집회에서 조건에 맞는 일정을 찾고 있어요…</p>:<div className="ideas">{['이번 주말 집회','서울에서 열리는 집회','환경 보호 집회'].map(x=><button key={x} onClick={()=>discover(x)}>{x}<ArrowUpRight size={15}/></button>)}</div>}
+            {status==='error'&&<button onClick={()=>load()}>집회 목록을 불러오지 못했어요. 다시 시도</button>}
+          </div>
+        </main>:mapView?<main key="map" id="main" className="wrap">
+          <RallyMap events={all} open={open} status={status} retry={()=>load()}/>
+        </main>:<main key={hits||fallback?'results':page} id="main" className="wrap">
+          {(hits||fallback)&&<div className="search-note"><Sparkles size={18}/><span>{fallback?'AI 검색을 완료하지 못해 일반 검색 결과를 보여 드려요.':`AI 검색 · ${phrase}`}</span><button onClick={()=>{change(0);setHome(true)}}>조건 수정</button><button onClick={()=>change(0)}>전체 보기</button></div>}
           <div className="searchrow">
             <div className="finder">
               <Search size={23} />
@@ -474,17 +525,9 @@ export default function Home() {
                 aria-label="집회 검색"
                 value={q}
                 onChange={(e) => Q(e.target.value)}
-                placeholder="집회명, 장소, 주최자 검색"
+                placeholder={hits?'결과 내 검색…':'집회명, 장소, 주최자 검색…'}
               />
             </div>
-            <button
-              className="btn primary create"
-              disabled={status === "loading"}
-              onClick={() => open(23)}
-            >
-              <Plus size={18} />
-              집회 만들기
-            </button>
           </div>
           <div className="cats">
             {cats.map((v, i) => {
@@ -516,7 +559,7 @@ export default function Home() {
           )}
           <div className="heading">
             <h1>
-              {q ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
+              {q||hits ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
               <em>{list.length}</em>
             </h1>
 
@@ -588,6 +631,7 @@ export default function Home() {
                   {save(e.id)}
                 </div>
                 <div className="copy">
+                  {hits&&<p className="match-note"><Sparkles size={15}/>{hits[e.id]}</p>}
                   <div className="titleLine">
                     <button onClick={() => M(e.id)}>{e.title}</button>
                     <small className={e.check?.confirmed ? "" : "no"}>
@@ -595,6 +639,7 @@ export default function Home() {
                     </small>
                   </div>
                   <div className="byline">
+                    {e.mine && <button className="owner-edit" onClick={()=>open(23,e.id)}><Pencil size={14}/>집회 편집</button>}
                     {e.closed && <strong>모집 마감</strong>}
                     <span>
                       {e.kind === "단체" && e.mode !== "1인 시위"
@@ -671,7 +716,7 @@ export default function Home() {
             </div>
           ) : (
             !list.length &&
-            (page === 0 && !cat && !q ? (
+            (page === 0 && !cat && !q && !hits ? (
               <section className="first-rally">
                 <div>
                   <h2>첫 집회를 열어보세요</h2>
@@ -683,8 +728,8 @@ export default function Home() {
                 <RallyCall />
               </section>
             ) : (
-              <div className="nothing">
-                {q || cat
+              <div className="nothing" role="status">
+                {q || cat || hits
                   ? "조건에 맞는 집회가 없어요."
                   : page === 1
                     ? "참여한 집회가 없어요."
@@ -695,7 +740,7 @@ export default function Home() {
               </div>
             ))
           )}
-        </main>
+        </main>}
         {modal >= 0 && (
           <Popup
             key={modal}
@@ -726,6 +771,8 @@ export default function Home() {
                 saved={saved.length}
                 data={data}
               />
+            ) : modal === 23 && target && !focus?.mine ? (
+              <p role="alert">삭제되었거나 편집할 수 없는 집회예요.</p>
             ) : modal === 23 ? (
               <Editor
                 participantCount={focus ? count(focus) : 0}
@@ -763,7 +810,7 @@ export default function Home() {
                 ))}
               </>
             ) : (
-              selected && (
+              !selected ? <p role="alert">더 이상 볼 수 없는 집회예요.</p> : (
                 <Details
                   tools={
                     <>
@@ -787,7 +834,7 @@ export default function Home() {
                         {selected.mine && (
                           <>
                             <button onClick={() => open(23, selected.id)}>
-                              집회 수정 · 모집 관리
+                              집회 편집 · 모집 관리
                             </button>
                             <button onClick={() => open(25, selected.id)}>
                               신고서 작성

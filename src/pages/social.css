@@ -52,6 +52,8 @@
   color: var(--ui-ink);
   font-size: 22px;
 }
+.provider.x span { background:#080808;color:#fff;box-shadow:0 0 0 1px #ffffff38 }
+.provider.facebook span { background:#0866ff;color:#fff;border-radius:50%;overflow:hidden }
 .cc-social small {
   margin-left: auto;
   color: var(--ui-muted);
