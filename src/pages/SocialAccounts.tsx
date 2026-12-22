@@ -73,7 +73,7 @@ export function SocialAccounts({ loggedIn }: { loggedIn: boolean }) {
     }
     if (
       !p.linked &&
-      (!p.ready || location.origin !== "https://bog.baze.cloud")
+      (!p.ready || !["https://candlecollect.baze.cloud","https://bog.baze.cloud"].includes(location.origin))
     ) {
       say(
         !p.ready

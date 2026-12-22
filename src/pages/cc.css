@@ -429,4 +429,36 @@
  .compact .byline + .meta>span{-webkit-line-clamp:2}
  .compact .card-foot{margin-top:8px;border-top:1px solid var(--line)}
 }
-@media(max-width:370px){.rally .bar .brand img{display:none}.rally .bar{gap:6px}.compact .card-foot .btn{min-width:64px;padding:7px}}
+@media(max-width:370px){.rally .bar{gap:6px}.compact .card-foot .btn{min-width:64px;padding:7px}}
+.rally .bar .brand img{width:52px}
+.layout-switch{display:flex;gap:2px;background:var(--ui-soft);border-radius:10px;padding:3px;flex:none}
+.layout-switch button{display:grid;place-items:center;color:var(--ui-muted);width:36px;height:34px;border-radius:8px}
+.layout-switch button[aria-pressed=true]{background:var(--ui-paper);color:var(--ui-ink);box-shadow:0 1px 4px #0002}
+.rally .cards.layout-list{grid-template-columns:minmax(0,1fr)}
+@media(min-width:741px){
+ .rally .layout-list article{display:grid;grid-template-columns:clamp(190px,24%,266px) minmax(0,1fr)}
+ .rally .layout-list .art{height:100%;min-height:172px}
+ .layout-list .copy{padding:16px 22px}
+}
+@media(max-width:740px){
+ .rally .bar .brand img{width:44px}
+ .rally .heading{gap:6px;flex-wrap:wrap}
+ .rally .heading h1{font-size:18px}
+ .rally .cards.layout-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .rally .layout-grid .art{position:relative;inset:auto;width:100%;height:102px;border-radius:0}
+ .layout-grid .art .rally-call{height:68%}
+ .layout-grid .copy{padding:10px}
+ .layout-grid .copy>:not(.card-foot){margin-left:0}
+ .layout-grid .titleLine{align-items:flex-start;flex-direction:column;gap:4px}
+ .layout-grid .titleLine button{font-size:16px}
+ .layout-grid .byline{font-size:12px}
+ .layout-grid .card-foot{margin-top:auto;padding-top:7px}
+ .layout-grid .card-foot .actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:4px}
+ .layout-grid .card-foot .btn{font-size:12px;padding:6px 1px;min-width:0;min-height:40px}
+ .layout-grid .meta{align-items:flex-start}
+ .layout-grid .meta svg{margin-top:2px;width:13px}
+ .layout-grid .byline+.meta>span{-webkit-line-clamp:4;word-break:normal}
+ .layout-grid .people{margin-bottom:3px}
+ .layout-grid .people span{width:100%}
+}
+@media(max-width:360px){.layout-grid .card-foot .actions{grid-template-columns:1fr}.layout-switch button{width:31px}.rally .heading h1{font-size:16px}}

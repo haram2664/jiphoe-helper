@@ -73,11 +73,11 @@ export function profile() {
     interests: [] as string[],
     photo: "",
   });
-  return {...saved,nick:sessionStorage.getItem(scoped('nickname'))||saved.nick};
+  const account=sessionStorage.getItem('account');
+  return {...saved,nick:account ? sessionStorage.getItem(scoped('nickname'))||'촛불지기' : saved.nick};
 }
 export function displayName(data: Community){
-  const localName=profile().nick;
-  return data.accountProfile?.nickname || (localName!=='촛불지기'&&localName) || data.accountProfile?.socialName || localName;
+  return data.accountProfile?.nickname || data.accountProfile?.socialName || '촛불지기';
 }
 export async function request<T = unknown>(
   path: string,

@@ -29,8 +29,10 @@ function providers(e: Env["Bindings"]) {
     },
   };
 }
-const callback = (name: string) =>
-  `https://bog.baze.cloud/api/account/social/${name}/callback`;
+function callback(name:string, requestUrl:string){
+  const host=new URL(requestUrl).hostname==='bog.baze.cloud'?'bog.baze.cloud':'candlecollect.baze.cloud';
+  return `https://${host}/api/account/social/${name}/callback`;
+}
 const cookie = {
   secure: true,
   httpOnly: true,
@@ -91,7 +93,7 @@ social.post("/:name/:action", async (c) => {
   setCookie(c, "__Host-cc_oauth", browser, { ...cookie, maxAge: 600 });
   const params = new URLSearchParams({
     client_id: p.id.trim(),
-    redirect_uri: callback(name),
+    redirect_uri: callback(name,c.req.url),
     response_type: "code",
     state,
   });
@@ -140,7 +142,7 @@ social.get("/:name/callback", async (c) => {
         client_secret: p.secret.trim(),
         grant_type: "authorization_code",
         code,
-        redirect_uri: callback(name),
+        redirect_uri: callback(name,c.req.url),
         state,
       }).toString(),
     });

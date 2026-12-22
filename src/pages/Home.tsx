@@ -15,6 +15,7 @@ import {
   Search,
   Bell,
   LayoutGrid,
+  List,
   Landmark,
   Volleyball,
   Building2,
@@ -146,6 +147,14 @@ export default function Home() {
     initial = useRef(true),
     [custom, customize] = useState("");
   const categoryInput = useRef<HTMLInputElement>(null);
+  const [layout,setLayout]=useState(()=>{
+    const saved=localStorage.getItem('candlecollect-layout');
+    return saved==='list'||saved==='grid'?saved:matchMedia('(max-width:740px)').matches?'list':'grid';
+  });
+  function switchLayout(next:'list'|'grid'){
+    setLayout(next);
+    try{localStorage.setItem('candlecollect-layout',next)}catch{/* 현재 탭에만 적용 */}
+  }
   const all: Rally[] = [
     ...data.entries.map(({ id, data: d, mine, check }) => ({
       check,
@@ -174,7 +183,7 @@ export default function Home() {
   const restoreTop = useRef(0);
   const editing = [22, 23, 24, 25, 30, 38, 39].includes(modal);
   const pause = useRef(false);
-  pause.current = editing;
+  pause.current = editing && modal!==22 && !(modal===30 && data.login);
   useEffect(() => {
     if (status !== "ready") return;
     restoreTop.current = 0;
@@ -428,7 +437,7 @@ export default function Home() {
               aria-label="candlecollect 홈"
               onClick={() => change(0)}
             >
-              <img width="56" height="36" src="/cc.png" alt="" />candlecollect
+              <img width="56" height="36" src="/cc.png" alt="candlecollect" />
             </button>
             <button
               className={
@@ -524,6 +533,10 @@ export default function Home() {
               </select>
               <ChevronDown size={16} />
             </label>
+            <div role="group" aria-label="집회 배치" className="layout-switch">
+              <button aria-label="격자 보기" title="격자 보기" aria-pressed={layout==='grid'} onClick={()=>switchLayout('grid')}><LayoutGrid size={18}/></button>
+              <button aria-label="목록 보기" title="목록 보기" aria-pressed={layout==='list'} onClick={()=>switchLayout('list')}><List size={20}/></button>
+            </div>
           </div>
           {nearby && (
             <div className="nearby" role="status">
@@ -558,7 +571,7 @@ export default function Home() {
               )}
             </div>
           )}
-          <div className={page===1?'cards':'cards compact'}>
+          <div className={`cards compact layout-${layout}`}>
             {list.map((e) => (
               <article key={e.id}>
                 <div className="art">

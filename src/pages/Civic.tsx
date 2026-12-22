@@ -148,7 +148,7 @@ export function Account() {
       {!data.login && !register && <SocialAccounts loggedIn={false}/>}
       {data.login ? (
         <>
-          <h3>{data.accountProfile?.socialName||data.accountProfile?.nickname ? displayName(data) : data.login} 님</h3>
+          <h3>{displayName(data)} 님</h3>
           <SocialAccounts loggedIn />
           {!localStorage.linked && (
             <div className="block">

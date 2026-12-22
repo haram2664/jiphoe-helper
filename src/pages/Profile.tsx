@@ -65,8 +65,7 @@ export function Profile({
             localStorage.setItem(
               scoped("personal"),
               JSON.stringify({
-                ...v,
-                nick: nick||'촛불지기',photo:'',
+                bio: v.bio,
                 interests: [
                   ...new Set([...v.interests, custom.trim()].filter(Boolean)),
                 ],
