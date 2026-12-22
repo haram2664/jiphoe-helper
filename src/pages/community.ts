@@ -40,6 +40,7 @@ export type Community = {
     }[];
   }[];
   login: string;
+  accountProfile?: { nickname:string; socialName:string; revision:string };
   joined: number[];
   saved: number[];
   posts: Post[];
@@ -66,12 +67,17 @@ export function scoped(key: string) {
   return key + ":" + (sessionStorage.getItem("account") || "guest");
 }
 export function profile() {
-  return local(scoped("personal"), {
+  const saved=local(scoped("personal"), {
     nick: "촛불지기",
     bio: "",
     interests: [] as string[],
     photo: "",
   });
+  return {...saved,nick:sessionStorage.getItem(scoped('nickname'))||saved.nick};
+}
+export function displayName(data: Community){
+  const localName=profile().nick;
+  return data.accountProfile?.nickname || (localName!=='촛불지기'&&localName) || data.accountProfile?.socialName || localName;
 }
 export async function request<T = unknown>(
   path: string,

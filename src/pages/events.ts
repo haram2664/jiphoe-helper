@@ -1,5 +1,6 @@
 import type { Draft } from "../fields";
 export type Rally = Draft & {
+  cover?: string;
   check?: import("../fields").PoliceCheck;
   initialGoal?: number;
   id: number;

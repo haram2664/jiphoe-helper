@@ -7,6 +7,7 @@ import { bad, clean, rateLimited } from "./lib";
 import { blank, validLink, parsePin, type Draft } from "../src/fields";
 import { digest, type Env } from "./account";
 import { review } from "./review";
+import {makeCover} from './cover';
 import { board } from "./board";
 import { slots } from "../src/fields";
 const api = new Hono<Env>();
@@ -24,10 +25,36 @@ export async function exists(db: D1Database, id: number, active = false) {
     .first());
 }
 api.post('/assist',assist);
+api.get('/avatar/:revision',async c=>{
+  const person=c.get('person');
+  if(!person)return c.notFound();
+  const photo=await c.env.DB.prepare('SELECT photo FROM account_profiles WHERE person=? AND revision=?').bind(person,c.req.param('revision')).first<string>('photo');
+  if(!photo)return c.notFound();
+  return new Response(Uint8Array.from(atob(photo),ch=>ch.charCodeAt(0)),{headers:{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'}});
+});
+api.post('/profile',async c=>{
+  const b=await c.req.json().catch(()=>null);
+  if(typeof b?.nickname!=='string'||b.nickname.length>20)return bad(c,'닉네임은 20자 이내로 입력해 주세요.');
+  const person=c.get('person'),nick=b.nickname.trim();
+  if(b.photo===undefined){
+    await c.env.DB.prepare('INSERT INTO account_profiles(person,nickname) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET nickname=excluded.nickname').bind(person,nick).run();
+  }else{
+    if(typeof b.photo!=='string'||b.photo.length>200000||(b.photo&&!/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(b.photo)))return bad(c,'사진을 다시 선택해 주세요.');
+    const photo=b.photo.slice(23);
+    try{if(photo&&!atob(photo).endsWith('\xff\xd9'))throw Error();}catch{return bad(c,'사진을 읽지 못했어요.');}
+    await c.env.DB.prepare(`INSERT INTO account_profiles(person,nickname,photo,revision) VALUES(?,?,?,?) ON CONFLICT(person) DO UPDATE SET nickname=excluded.nickname,photo=excluded.photo,revision=excluded.revision`).bind(person,nick,photo,photo?crypto.randomUUID():'').run();
+  }
+  return c.json({ok:true});
+});
+api.get('/cover/:id',async c=>{
+  const image=await c.env.DB.prepare("SELECT image FROM rally_covers WHERE id=?1 AND EXISTS(SELECT 1 FROM public_rallies WHERE json_extract(data,'$.cover')=?1)").bind(c.req.param('id')).first<ArrayBuffer|number[]>('image');
+  if(!image)return c.notFound();
+  return new Response(Array.isArray(image)?new Uint8Array(image):image,{headers:{'Content-Type':'image/jpeg','X-Content-Type-Options':'nosniff'}});
+});
 api.get("/", async (c) => {
   const db = c.env.DB,
     me = c.get("person");
-  const [entries, parties, members] = await db.batch<Record<string, unknown>>([
+  const [entries, parties, members, profiles] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
         "SELECT r.id+100 id,r.data,r.owner=? mine,k.signature,k.checked,k.result,k.confirmed FROM public_rallies r LEFT JOIN rally_checks k ON k.event=r.id+100 ORDER BY r.id DESC",
@@ -43,9 +70,11 @@ api.get("/", async (c) => {
         "SELECT m.id,m.party,m.nick,m.person=p.leader leader FROM members m JOIN parties p ON p.id=m.party WHERE party IN (SELECT party FROM members WHERE person=?) ORDER BY m.id",
       )
       .bind(me),
+    db.prepare('SELECT nickname,social_name AS socialName,revision FROM account_profiles WHERE person=?').bind(me),
   ]);
   return c.json({
     login: c.get("login"),
+    accountProfile: profiles.results[0],
     ...(await board(db, me, new Set(entries.results.map((r) => Number(r.id))))),
     entries: entries.results.map((x) => ({
       id: x.id,
@@ -123,13 +152,16 @@ api.post("/save", async (c) => {
       .first())
   )
     return bad(c, "연결할 기존 발표를 확인해 주세요.");
-  if (b.id) {
+  let previous='';
+  if (b.id!=null) {
+    if (!Number.isSafeInteger(b.id) || b.id <= 100) return bad(c,'잘못된 집회 번호예요.');
     const before = await db
       .prepare("SELECT data FROM rallies WHERE id=? AND owner=?")
       .bind(b.id - 100, owner)
       .first<string>("data");
     if (!before) return bad(c, "주최자만 수정할 수 있어요.");
     const old = { ...blank, ...JSON.parse(before) };
+    previous=old.cover||'';
     if (d.mode === "일반 집회" && ["일반 집회", "대중집회"].includes(old.mode))
       stored.initialGoal =
         Number(old.initialGoal) || Number(old.expected) || stored.initialGoal;
@@ -158,9 +190,11 @@ api.post("/save", async (c) => {
         "신청이 있는 시간표는 고정돼요. 주장발표 탭에서 순서를 조정해 주세요.",
       );
   }
-  const text = JSON.stringify(stored);
   const blocked = await review(c, d);
   if (blocked) return blocked;
+  const cover=await makeCover(c,d,b.cover,previous);
+  if(cover instanceof Response)return cover;
+  const text=JSON.stringify({...stored,cover:cover.id});
   if (b.id != null) {
     if (!Number.isSafeInteger(b.id) || b.id <= 100)
       return bad(c, "잘못된 집회 번호예요.");
@@ -180,14 +214,14 @@ api.post("/save", async (c) => {
           "DELETE FROM rally_checks WHERE event=? AND signature<>? AND EXISTS(SELECT 1 FROM rallies WHERE id=? AND data=?)",
         )
         .bind(b.id, signature(d), b.id - 100, text),
+      ...cover.queries,
     ]);
     if (!result.meta.changes) return bad(c, "주최자만 수정할 수 있어요.", 403);
     return c.json({ id: b.id });
   }
-  const result = await db
+  const [result] = await db.batch([db
     .prepare("INSERT INTO rallies(owner,data) VALUES (?,?)")
-    .bind(owner, text)
-    .run();
+    .bind(owner, text),...cover.queries]);
   return c.json({ id: result.meta.last_row_id + 100 });
 });
 api.post("/party", async (c) => {

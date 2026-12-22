@@ -14,21 +14,21 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border: 1px solid #dedede;
+  border: 1px solid var(--ui-edge);
   border-radius: 12px;
-  background: white;
-  color: #171717;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
   font-size: 15px;
   font-weight: 650;
   min-height: 48px;
 }
 .cc-social .provider:hover {
-  border-color: #888;
+  border-color: var(--ui-dim);
 }
 .cc-social .provider:disabled {
   cursor: default;
-  background: #f6f6f6;
-  color: #555;
+  background: var(--ui-soft);
+  color: var(--ui-muted);
   opacity: 1;
 }
 .provider span {
@@ -41,6 +41,7 @@
 }
 .provider.kakao span {
   background: #fee500;
+  fill: #391b1b;
 }
 .provider.naver span {
   background: #03c75a;
@@ -48,18 +49,18 @@
   font-weight: 1000;
 }
 .provider.google span {
-  color: #2863c6;
+  color: var(--ui-ink);
   font-size: 22px;
 }
 .cc-social small {
   margin-left: auto;
-  color: #595959;
+  color: var(--ui-muted);
   font-size: 13px;
 }
 .cc-social [role="status"] {
   font-size: 14px;
   line-height: 1.6;
-  background: #f5f5f5;
+  background: var(--ui-soft);
   border-radius: 10px;
   padding: 12px;
 }

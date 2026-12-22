@@ -96,7 +96,7 @@ social.post("/:name/:action", async (c) => {
     state,
   });
   if (name === "google") {
-    params.set("scope", "openid");
+    params.set("scope", "openid profile");
     params.set("prompt", "select_account");
   }
   if (name === "kakao") params.set("prompt", "select_account");
@@ -168,7 +168,10 @@ social.get("/:name/callback", async (c) => {
     const info = await profile.json<{
       sub?: string;
       id?: number;
-      response?: { id?: string };
+      name?: string;
+      kakao_account?: {profile?:{nickname?:string}};
+      properties?: {nickname?:string};
+      response?: { id?: string; name?:string; nickname?:string };
     }>();
     const id =
       name === "google"
@@ -180,11 +183,18 @@ social.get("/:name/callback", async (c) => {
       return finish("profile");
     stage = "failed";
     const subject = await digest(name + ":" + id);
+    const display = name==='google'?info.name:name==='naver'?(info.response?.name||info.response?.nickname):(info.kakao_account?.profile?.nickname||info.properties?.nickname);
+    async function syncName(account:string){
+      if(typeof display!=='string'||!display.trim())return;
+      await db.prepare(`INSERT INTO account_profiles(person,social_name) VALUES(?,?) ON CONFLICT(person) DO UPDATE SET social_name=excluded.social_name`)
+        .bind(account,display.trim().slice(0,20)).run();
+    }
     if (person) {
       const saved = await db
         .prepare("INSERT OR IGNORE INTO social_links VALUES(?,?,?,?)")
         .bind(name, subject, person, c.get("login"))
         .run();
+      if(saved.meta.changes)await syncName(person);
       return finish(saved.meta.changes ? "linked" : "taken");
     }
     // Only the verified provider ID identifies the account. Never merge by email.
@@ -207,6 +217,7 @@ social.get("/:name/callback", async (c) => {
       .bind(name, subject)
       .first<{ person: string; login: string }>();
     if (!user) return finish("failed");
+    await syncName(user.person);
     await startSession(c, user.person, user.login);
     return finish("signed");
   } catch {

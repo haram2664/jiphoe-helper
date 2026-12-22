@@ -1,4 +1,5 @@
-import { Candles, RallyCall, LightMark, goalOf, progress } from "./RallyIcons";
+import { RallyCall, LightMark, goalOf, progress } from "./RallyIcons";
+import {Cover} from './Cover';
 import { checkLabel } from "../fields";
 import {Changes,rememberSchedules} from './RallyAi';
 import {snapshot} from '../rallyAi';
@@ -6,7 +7,8 @@ import { Result } from "./Support";
 import { Civic, MenuPanel, Account, Timeline, LinkTools } from "./Civic";
 import { Menu } from "lucide-react";
 import { kst, slots, categories } from "../fields";
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { hostedMatches } from './recommend';
 import {
   Plus,
   Bookmark,
@@ -35,7 +37,7 @@ import "./community.css";
 import "./civic.css";
 import "./cc.css";
 import { Profile, Avatar } from "./Profile";
-import { profile, request, formatDate, type Community } from "./community";
+import { profile, scoped, request, formatDate, type Community } from "./community";
 import { Editor, Parties, Filing } from "./Manage";
 import { Admin } from "./Admin";
 import { readTab, writeTab } from "./workspace";
@@ -143,6 +145,7 @@ export default function Home() {
   const { saved, joined } = data,
     initial = useRef(true),
     [custom, customize] = useState("");
+  const categoryInput = useRef<HTMLInputElement>(null);
   const all: Rally[] = [
     ...data.entries.map(({ id, data: d, mine, check }) => ({
       check,
@@ -204,6 +207,7 @@ export default function Home() {
           P(0);
         }
         sessionStorage.setItem("account", latest.login);
+        sessionStorage.setItem(scoped('nickname'), latest.accountProfile?.nickname||'');
         if(latest.login)rememberSchedules(latest.entries,latest.joined);
         setData(latest);
         if (initial.current) {
@@ -289,13 +293,17 @@ export default function Home() {
   const location = useNearby(nearby);
   const distances = new Map(all.map((e) => [e.id, meters(e, location.point)]));
   const distance = (e: Rally) => distances.get(e.id) ?? Infinity;
+  const suggested = useMemo(() => data.login && sort === '추천순' && page === 0
+    ? hostedMatches(data.entries) : undefined,[data.login,data.entries,sort,page]);
+  const now=kst();
   const interests = data.login ? profile().interests : [],
-    active = (e: Rally) => !e.closed && e.end > kst(),
+    active = (e: Rally) => !e.closed && e.end > now,
     matches = (e: Rally) => interests.includes(e.cat);
   const score = (e: Rally) =>
-    (active(e) ? 100 : 0) +
+    (active(e) ? 150 : 0) +
+    (suggested?.get(e.id)?.bonus ?? 0) +
     (matches(e) ? 15 : 0) +
-    Math.min(6, Math.log2(count(e) + 1)) +
+    Math.min(18, 2.5 * Math.log2(count(e) + 1)) +
     7 /
       (1 + Math.max(0, Date.parse(e.start + "+09:00") - Date.now()) / 86400000);
   const list = all
@@ -306,7 +314,7 @@ export default function Home() {
           (cat === 6
             ? !custom.trim()
               ? !categories.slice(0, 5).includes(e.cat)
-              : e.cat.includes(custom.trim())
+              : e.cat.toLowerCase().replace(/\s/g,'').includes(custom.toLowerCase().replace(/\s/g,''))
             : e.cat === cats[cat])) &&
         Object.values(e)
           .join(" ")
@@ -315,9 +323,7 @@ export default function Home() {
     )
     .sort((a, b) =>
       sort === "추천순"
-        ? (interests.length
-            ? score(b) - score(a)
-            : Number(active(b)) - Number(active(a))) ||
+        ? score(b) - score(a) ||
           a.start.localeCompare(b.start)
         : sort === "참여순"
           ? count(b) - count(a)
@@ -419,14 +425,10 @@ export default function Home() {
             </button>
             <button
               className="brand"
-              aria-label="CC 홈"
+              aria-label="candlecollect 홈"
               onClick={() => change(0)}
             >
-              <img width="56" height="36" src="/cc.png" alt="CC" />
-            </button>
-            <button className="temp" onClick={() => M(20)}>
-              <LightMark size={21} /> {joined.length}개{" "}
-              <ChevronRight size={15} />
+              <img width="56" height="36" src="/cc.png" alt="" />candlecollect
             </button>
             <button
               className={
@@ -443,7 +445,7 @@ export default function Home() {
             </button>
             {data.login ? (
               <button aria-label="내 프로필" onClick={() => open(22)}>
-                <Avatar />
+                <Avatar revision={data.accountProfile?.revision} />
               </button>
             ) : (
               <button className="signin" onClick={() => open(30)}>
@@ -479,7 +481,10 @@ export default function Home() {
             {cats.map((v, i) => {
               const Icon = icons[i];
               return (
-                <button key={v} aria-pressed={cat === i} onClick={() => C(i)}>
+                <button key={v} aria-pressed={cat === i} onClick={() => {
+                  C(i);
+                  if(i===6) categoryInput.current?.focus();
+                }}>
                   <Icon size={17} />
                   {v}
                 </button>
@@ -487,11 +492,15 @@ export default function Home() {
             })}
           </div>
           {cat === 6 && (
-            <label className="finder">
+            <label className="finder category-search">
               분야 직접입력
               <input
+                ref={categoryInput}
+                autoFocus
+                type="search"
+                maxLength={24}
                 value={custom}
-                placeholder="분야명 검색"
+                placeholder="예: 지역사회, 환경보호"
                 onChange={(e) => customize(e.target.value)}
               />
             </label>
@@ -549,7 +558,7 @@ export default function Home() {
               )}
             </div>
           )}
-          <div className="cards">
+          <div className={page===1?'cards':'cards compact'}>
             {list.map((e) => (
               <article key={e.id}>
                 <div className="art">
@@ -557,7 +566,7 @@ export default function Home() {
                     aria-label={e.title + " 상세 보기"}
                     onClick={() => M(e.id)}
                   >
-                    <Candles count={count(e)} goal={goalOf(e)} />
+                    <Cover source={e.cover} loading="lazy"/>
                   </button>
                   <span>
                     {e.cat}
@@ -590,7 +599,7 @@ export default function Home() {
                     {page === 0 &&
                       sort === "추천순" &&
                       active(e) &&
-                      matches(e) && <small>관심 분야</small>}
+                      (suggested?.has(e.id) || matches(e)) && <small className="match-reason">{suggested?.get(e.id)?.reason ?? '관심 분야'}</small>}
                   </div>
                   {page === 1 &&
                     data.times
@@ -607,7 +616,7 @@ export default function Home() {
                       })}
                   <div className="meta">
                     <CalendarDays />
-                    {e.date}
+                    <span>{e.date}</span>
                   </div>
                   <div className="meta">
                     <MapPin />
@@ -616,11 +625,11 @@ export default function Home() {
                         {distanceText(distance(e))}
                       </strong>
                     )}
-                    {e.place}
+                    <span>{e.place}</span>
                   </div>
                   <div className="meta">
                     <Megaphone />
-                    {e.goal}
+                    <span>{e.goal}</span>
                   </div>
                   {page===1&&<Changes key={JSON.stringify(snapshot(e))} e={e}/>}
                   <div className="card-foot">
@@ -697,6 +706,7 @@ export default function Home() {
               <Timeline e={focus} stale={status === "error"} />
             ) : modal === 22 ? (
               <Profile
+                load={load}
                 open={open}
                 change={change}
                 joined={joined.length}
@@ -721,24 +731,6 @@ export default function Home() {
               />
             ) : modal === 25 && focus?.mine ? (
               <Filing e={focus} />
-            ) : modal === 20 ? (
-              <>
-                <h2>나의 촛불</h2>
-                <div className="heat">
-                  <LightMark size={56} />
-                  {joined.length}개
-                </div>
-                <p>
-                  참여 집회 {joined.length}개 · 저장한 집회 {saved.length}개
-                </p>
-                <p>
-                  집회 한 곳에 참여할 때마다 촛불이 한 개씩 모여요. 같은
-                  집회에서 여러 시간을 선택해도 하나로 세요.
-                </p>
-                <button className="btn primary" onClick={() => change(1)}>
-                  참여 집회 보기
-                </button>
-              </>
             ) : modal === 21 ? (
               <>
                 <h2>알림</h2>

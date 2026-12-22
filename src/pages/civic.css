@@ -15,10 +15,10 @@
 }
 .hamb:hover,
 .signin:hover {
-  color: #d94200;
+  color: var(--ui-ink);
 }
 .rally .temp {
-  color: #bc430d;
+  color: var(--ui-ink);
 }
 .rally .drawer button,
 .square button {
@@ -41,15 +41,35 @@
   border-bottom: 1px solid var(--line);
   font-size: 16px;
 }
-.drawer button svg:last-child,
+.drawer .mode-picker {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  background:var(--ui-soft);
+  border-radius:13px;
+  padding:4px;
+  margin:18px 0 8px;
+}
+.rally .mode-picker button {
+  border:0;
+  padding:11px 3px;
+  border-radius:10px;
+  gap:7px;
+  justify-content:center;
+  font-size:14px;
+  white-space:nowrap;
+  color:var(--ui-muted);
+}
+.rally .mode-picker button[aria-pressed=true] {background:var(--ui-ink);color:var(--ui-paper)}
+.rally .mode-picker button svg {margin:0;color:inherit}
+.drawer > button svg:last-child,
 .square button svg:last-child {
   margin-left: auto;
-  color: #858993;
+  color: var(--ui-dim);
 }
 .drawer button:hover,
 .square button:hover,
 .why {
-  color: #b64412;
+  color: var(--ui-ink);
 }
 .square {
   display: grid;
@@ -58,21 +78,21 @@
   margin: 22px 0 60px;
 }
 .square button {
-  background: white;
+  background: var(--ui-paper);
   border: 1px solid var(--line);
   padding: 22px 26px;
   border-radius: 16px;
   font-size: 19px;
 }
 .square button svg:first-child {
-  color: #ee5b19;
+  color: var(--ui-ink);
   width: 28px;
   height: 28px;
 }
 .square small {
   display: block;
   font-weight: 500;
-  color: #646b79;
+  color: var(--ui-muted);
   font-size: 14px;
   margin-top: 3px;
 }
@@ -86,12 +106,13 @@
   overflow-wrap: anywhere;
 }
 .rally .editor button.notice[aria-pressed="true"] {
-  background: #fff2e8;
-  color: #b53e05;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
 }
 .rally .editor button.notice strong {
   flex: none;
 }
+.rally .time-conflict {display:block;margin-top:4px;font-size:13px;color:var(--ui-text);}
 .rally .editor .notice span strong {
   white-space: normal;
 }
@@ -101,7 +122,7 @@
 .wick {
   display: inline-flex;
   align-items: end;
-  color: #df5013;
+  color: var(--ui-ink);
 }
 .wick.lit {
   transform-origin: bottom;
@@ -115,7 +136,7 @@
   flex-wrap: wrap;
 }
 .rally .editor [role="alert"] {
-  color: #b52521;
+  color: var(--ui-ink);
 }
 .rally .editor .notice:disabled {
   cursor: default;
@@ -199,11 +220,11 @@
   overscroll-behavior: contain;
 }
 .rally :focus-visible {
-  outline: 3px solid #1561a9;
+  outline: 3px solid var(--ui-ink);
   outline-offset: 2px;
 }
 .rally .notice:enabled:hover {
-  background: #fff2e8;
+  background: var(--ui-soft);
 }
 .rally .notice > * {
   min-width: 0;
@@ -234,7 +255,7 @@
   border-bottom: 1px solid var(--line);
 }
 .turn small {
-  color: #ac3d0a;
+  color: var(--ui-ink);
   margin-left: 4px;
 }
 .program details {
@@ -272,16 +293,16 @@
   font-weight: 650;
 }
 .amounts button[aria-pressed="true"] {
-  background: #fff2e9;
-  color: #ac3d0a;
-  border-color: #f36115;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
+  border-color: var(--ui-ink);
 }
 .cost {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 12px;
   padding: 16px;
-  background: #f6f7fa;
+  background: var(--ui-soft);
   border-radius: 14px;
   margin: 15px 0;
   font-variant-numeric: tabular-nums;
@@ -291,7 +312,7 @@
   text-align: right;
 }
 .cost dd:last-child {
-  color: #ba440c;
+  color: var(--ui-ink);
 }
 .support .block,
 .rally .editor .block {
@@ -308,7 +329,7 @@
   overflow: auto;
 }
 .rally .art {
-  background: #fff2e8;
+  background: var(--ui-soft);
   min-height: 118px;
   max-height: 166px;
 }
@@ -331,7 +352,7 @@
   gap: 9px;
 }
 .admin-panel h2 svg {
-  color: #c94a0d;
+  color: var(--ui-ink);
 }
 .admin-panel form {
   display: grid;

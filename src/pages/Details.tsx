@@ -11,6 +11,7 @@ import type { Rally } from "./events";
 import { MeetingPoint } from "./MeetingPoint";
 import { Program } from "./Program";
 import { goalOf } from "./RallyIcons";
+import {Cover} from './Cover';
 import { useTabField } from "./workspace";
 export default function Details({
   showHistory,
@@ -103,6 +104,7 @@ function Basic({ e }: { e: Rally }) {
   }
   return (
     <>
+      {e.cover&&<div className="cover-full"><Cover source={e.cover}/></div>}
       <h3>한눈에 보기</h3>
       <p>
         {e.date}
@@ -119,8 +121,7 @@ function Basic({ e }: { e: Rally }) {
         {d.closed ? "모집 마감" : "모집 중"}
         {goalOf(e) > 0 && (
           <p>
-            최초 목표 {goalOf(e).toLocaleString()}명 · 10%마다 촛불 하나가
-            켜져요.
+            최초 참여 목표 {goalOf(e).toLocaleString()}명
           </p>
         )}
         {e.check?.confirmed && (
@@ -197,13 +198,13 @@ function poster(a: string, b: string) {
   canvas.width = 1600;
   canvas.height = 1000;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#17181d";
+  ctx.fillStyle = "#111111";
   ctx.fillRect(0, 0, 1600, 1000);
   ctx.font = "bold 172px sans-serif";
   ctx.textAlign = "center";
   ctx.fillStyle = "white";
   ctx.fillText(a, 800, 425, 1480);
-  ctx.fillStyle = "#ffce61";
+  ctx.fillStyle = "#ffffff";
   ctx.fillText(b, 800, 695, 1480);
   const link = document.createElement("a");
   link.href = canvas.toDataURL();

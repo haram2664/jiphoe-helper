@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import type { Env } from "./account";
 import { bad, clean, rateLimited } from "./lib";
 import { kst, slots, type Draft } from "../src/fields";
+import {anyConflict, overlapMessage} from './schedule';
 import { review } from "./review";
 export async function board(db: D1Database, me: string, visible: Set<number>) {
   const result = await db.batch<Record<string, unknown>>(
@@ -131,8 +132,8 @@ api.post("/act", async (c) => {
     const [r] = await db.batch<Record<string, unknown>>([
       b.on
         ? db
-            .prepare("INSERT OR IGNORE INTO shifts VALUES(?,?,?,?)")
-            .bind(id, i, me, Number(d.mode === "1인 시위"))
+            .prepare(`INSERT OR IGNORE INTO shifts SELECT ?1,?5,?2,?6 WHERE NOT EXISTS(${anyConflict})`)
+            .bind(id, me, segment.start, segment.end, i, Number(d.mode === "1인 시위"))
         : db
             .prepare(
               `DELETE FROM shifts WHERE event=?1 AND slot=?2 AND person=?3 AND (
@@ -156,6 +157,8 @@ api.post("/act", async (c) => {
         .prepare("SELECT 1 FROM shifts WHERE event=? AND slot=? AND person=?")
         .bind(id, i, me)
         .first();
+      if (!mine && b.on && await db.prepare(anyConflict).bind(id, me, segment.start, segment.end).first())
+        return bad(c, overlapMessage, 409);
       if (!!mine !== b.on)
         return bad(c, "이미 마감됐거나 변경할 수 없는 시간이에요.", 409);
     }

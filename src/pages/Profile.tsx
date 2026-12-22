@@ -1,32 +1,38 @@
 import { Pass } from "./Support";
 import { SocialAccounts } from "./SocialAccounts";
 import { useTabField } from "./workspace";
-import { request, scoped } from "./community";
+import { request, scoped, displayName } from "./community";
+import {resizeCover} from './Cover';
 import { useState } from "react";
-import { LightMark } from "./RallyIcons";
 import { UserRound, ChevronRight, LogOut } from "lucide-react";
 import { profile, categories, type Community } from "./community";
-export function Avatar() {
+export function Avatar({revision,preview}:{revision?:string;preview?:string}) {
+  const src=preview??(revision?`/api/community/avatar/${revision}`:'');
   return (
     <span className="avatar">
-      <UserRound size={21} />
+      {src?<img src={src} alt="프로필 사진"/>:<UserRound size={21} />}
     </span>
   );
 }
 export function Profile({
+  load,
   open,
   change,
   joined,
   saved,
   data,
 }: {
+  load:()=>Promise<void>;
   open: (id: number) => void;
   change: (n: number) => void;
   joined: number;
   saved: number;
   data: Community;
 }) {
-  const [v, set] = useTabField("profileDraft", profile()),
+  const current=()=>({...profile(),nick:displayName(data),photo:''});
+  const [photo,choose]=useState<string>();
+  const [busy,wait]=useState(false);
+  const [v, set] = useTabField("profileDraft", current()),
     [custom, customize] = useTabField("profileInterest", ""),
     [edit, mode] = useTabField("profileEdit", false),
     [error, err] = useState("");
@@ -48,29 +54,43 @@ export function Profile({
     return (
       <form
         className="editor"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if(busy)return;
           if (!v.nick.trim()) return err("닉네임을 입력해 주세요.");
+          wait(true);
           try {
+            const nick=v.nick.trim()===data.accountProfile?.socialName?'':v.nick.trim();
+            await request('/profile',{nickname:nick,photo});
             localStorage.setItem(
               scoped("personal"),
               JSON.stringify({
                 ...v,
-                nick: v.nick.trim(),
+                nick: nick||'촛불지기',photo:'',
                 interests: [
                   ...new Set([...v.interests, custom.trim()].filter(Boolean)),
                 ],
               }),
             );
-            set(profile());
+            await load();
+            choose(undefined);
             customize("");
             mode(false);
-          } catch {
-            err("저장 공간이 부족해요.");
-          }
+          } catch (x) {
+            err(x instanceof DOMException?'저장 공간이 부족해요.':(x as Error).message);
+          } finally {wait(false)}
         }}
       >
         <h2>프로필 편집</h2>
+        <div className="identity avatar-edit">
+          <Avatar revision={data.accountProfile?.revision} preview={photo}/>
+          <label className="btn">사진 선택<input type="file" aria-label="프로필 사진 선택" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={async e=>{
+            const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(!file)return;
+            wait(true);err('');try{choose(await resizeCover(file,288))}catch(x){err((x as Error).message)}finally{wait(false)}
+          }}/></label>
+          {!!(photo??data.accountProfile?.revision)&&<button className="btn" type="button" disabled={busy} onClick={()=>choose('')}>사진 삭제</button>}
+        </div>
+        <p className="note">JPG, PNG, WebP · 최대 10MB · 사진은 나만 볼 수 있어요.</p>
         <label>
           닉네임 *
           <input
@@ -136,20 +156,21 @@ export function Profile({
             관심 분야 추가
           </button>
         </div>
-        <p>이 브라우저에 저장해요. 이후 파티에 가입할 때 닉네임만 공유해요.</p>
+        {data.accountProfile?.socialName&&<button type="button" className="btn" onClick={()=>set({...v,nick:data.accountProfile!.socialName})}>소셜 이름 사용 · {data.accountProfile.socialName}</button>}
+        <p>사진과 닉네임은 계정에, 소개와 관심 분야는 이 브라우저에 저장해요. 소셜 이름은 자동으로 공개하지 않아요.</p>
         {error && <p role="alert">{error}</p>}
         <div className="actions">
           <button
             type="button"
             className="btn"
             onClick={() => {
-              set(profile());
+              set(current());choose(undefined);err('');
               mode(false);
             }}
           >
             취소
           </button>
-          <button className="btn primary">프로필 저장</button>
+          <button disabled={busy} className="btn primary">{busy?'처리 중…':'프로필 저장'}</button>
         </div>
       </form>
     );
@@ -157,15 +178,11 @@ export function Profile({
     <div className="editor">
       <h2>내 프로필</h2>
       <div className="identity">
-        <Avatar />
+        <Avatar revision={data.accountProfile?.revision}/>
         <div>
-          <h3>{v.nick}</h3>
-          <span className="warm">
-            <LightMark size={17} />
-            촛불 {joined}개
-          </span>
+          <h3>{displayName(data)}</h3>
         </div>
-        <button className="btn" onClick={() => mode(true)}>
+        <button className="btn" onClick={() => {set(current());mode(true)}}>
           프로필 편집
         </button>
       </div>

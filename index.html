@@ -3,11 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>CC</title>
+    <title>candlecollect</title>
+    <script>
+      try {
+        if (localStorage.getItem('candlecollect-theme') === 'dark') {
+          document.documentElement.dataset.ground = 'dark';
+          document.documentElement.style.backgroundColor = '#101113';
+        }
+      } catch {}
+    </script>
     <link rel="icon" href="/cc-icon.png" />
     <link rel="apple-touch-icon" href="/cc-icon.png" />
     <meta name="description" content="집회를 찾고 참여하며 현장 정보를 나눠요." />
-    <meta property="og:title" content="CC" />
+    <meta property="og:title" content="candlecollect" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bog.baze.cloud/" />
     <meta property="og:image" content="https://bog.baze.cloud/og.png?v=cc" />

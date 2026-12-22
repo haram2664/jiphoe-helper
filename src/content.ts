@@ -1,1 +1,1 @@
-export const content = {title:"CC"};
+export const content = {title:"candlecollect"};

@@ -2,8 +2,8 @@
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: #ffebdc;
-  color: #b44513;
+  background: #3264c9;
+  color: #fff;
   width: 38px;
   height: 38px;
   overflow: hidden;
@@ -33,12 +33,16 @@
   width: 68px;
   height: 68px;
 }
+.identity .avatar svg { width: 50%; height: 50%; }
+.rally .avatar-edit .btn {margin:0;position:relative;overflow:hidden;cursor:pointer;}
+.rally .avatar-edit input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.rally .avatar-edit {flex-wrap:wrap;gap:10px}
 .identity .btn {
   margin-left: auto;
   flex: none;
 }
 .warm {
-  color: #dc5013;
+  color: var(--ui-ink);
   font-weight: 700;
 }
 .editor,
@@ -80,18 +84,18 @@
 .choices button,
 .tools button,
 .tools a {
-  border: 1px solid #dce0e5;
+  border: 1px solid var(--ui-edge);
   padding: 8px 13px;
   border-radius: 10px;
   font-weight: 650;
-  background: white;
+  background: var(--ui-paper);
   font-size: 14px;
 }
 .choices button[aria-pressed="true"],
 .tools button:first-child {
-  border-color: #ffc9ac;
-  background: #fff3ea;
-  color: #be410b;
+  border-color: var(--ui-edge);
+  background: var(--ui-soft);
+  color: var(--ui-ink);
 }
 .editor label:not(.btn) {
   display: block;
@@ -105,12 +109,12 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  border: 1px solid #d8dee6;
+  border: 1px solid var(--ui-edge);
   border-radius: 10px;
   min-height: 44px;
   padding: 9px 11px;
   font: 500 16px/1.5 var(--font-body);
-  background: white;
+  background: var(--ui-paper);
 }
 .editor textarea {
   resize: vertical;
@@ -118,9 +122,23 @@
 .editor .actions {
   margin-top: 18px;
 }
+.editor .actions.rally-submit {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  gap: 8px;
+}
+.editor .rally-submit .btn {
+  min-height: 44px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .editor .actions.rally-submit { grid-template-columns: 1fr 1fr; }
+  .editor .rally-submit .primary { grid-column: 1 / -1; }
+}
 .editor [role="alert"],
 .rally [role="alert"] {
-  color: #ad3008;
+  color: var(--ui-ink);
 }
 .pair {
   display: grid;
@@ -136,13 +154,13 @@
 }
 .editor .note {
   font-size: 13px;
-  color: #636e79;
+  color: var(--ui-muted);
 }
 .editor .notice {
   gap: 12px;
 }
 .editor .notice button {
-  color: #b43212;
+  color: var(--ui-ink);
   white-space: nowrap;
 }
 .editor a {
@@ -159,14 +177,14 @@
 .editor .errorbox {
   position: sticky;
   bottom: 0;
-  background: white;
+  background: var(--ui-paper);
   padding: 12px 0;
 }
 .editor .tools {
   margin-bottom: 0;
 }
 .editor label.btn:focus-within {
-  outline: 2px solid #ff631f;
+  outline: 2px solid var(--ui-ink);
 }
 .rally .bar {
   gap: 17px;
@@ -266,7 +284,7 @@
 }
 .editor .missing {
   font-weight: 500;
-  color: #b84510;
+  color: var(--ui-ink);
   font-size: 12px;
 }
 .editor summary {
@@ -325,8 +343,8 @@
   gap: 9px;
   align-items: center;
   padding: 12px 15px;
-  background: #fff2e9;
-  color: #983608;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
   border-radius: 12px;
   margin: -3px 0 17px;
   font-size: 14px;
@@ -350,7 +368,7 @@
   font-weight: 500;
 }
 .distance {
-  color: #ca440c;
+  color: var(--ui-ink);
   white-space: nowrap;
 }
 .meeting-map {
@@ -362,7 +380,7 @@
   z-index: 0;
 }
 .rally .meeting-map a {
-  color: #143446;
+  color: var(--ui-text);
   text-decoration: none;
 }
 .rally .meeting-map .leaflet-control-attribution {
@@ -384,8 +402,8 @@
   justify-content: space-between;
   padding: clamp(32px, 4vw, 56px) 7%;
   border-radius: 22px;
-  background: #fff2e8;
-  color: #202a40;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
   gap: 12px;
 }
 .rally-call {
@@ -402,7 +420,7 @@
 }
 .first-rally p {
   margin: 9px 0 28px;
-  color: #515867;
+  color: var(--ui-muted);
   font-size: 16px;
   line-height: 1.7;
 }
@@ -421,7 +439,7 @@
 .rally .notice strong {
   font-size: 14px;
   font-weight: 500;
-  color: #616977;
+  color: var(--ui-muted);
 }
 @media (max-width: 620px) {
   .first-rally {
@@ -469,7 +487,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 14px;
-  color: #394352;
+  color: var(--ui-text);
   font-weight: 650;
   min-height: 42px;
   justify-content: center;
@@ -477,47 +495,47 @@
   white-space: nowrap;
 }
 .place-controls button:first-child {
-  background: #fff3eb;
-  color: #b4410e;
-  border-color: #ffd2ba;
+  background: var(--ui-soft);
+  color: var(--ui-ink);
+  border-color: var(--ui-edge);
 }
 .point-ok {
-  color: #147654;
+  color: var(--ui-ink);
   font-size: 13px;
   margin-top: 10px;
 }
 .suggestions {
   margin-top: 4px;
-  border: 1px solid #e0e3ea;
+  border: 1px solid var(--ui-edge);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 4px 14px #2830400d;
+  box-shadow: 0 4px 14px #3636360d;
 }
 .suggestions button {
   width: 100%;
   text-align: left;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--ui-rule);
   padding: 9px 13px;
-  color: #576372;
+  color: var(--ui-muted);
   font-size: 13px;
   gap: 11px;
 }
 .suggestions strong {
   display: block;
-  color: #202634;
+  color: var(--ui-ink);
   font-size: 15px;
 }
 .suggestions svg {
   flex: none;
-  color: #eb5715;
+  color: var(--ui-ink);
 }
 .suggestions button[aria-selected="true"],
 .suggestions button:hover {
-  background: #fff4ec;
+  background: var(--ui-soft);
 }
 .suggestions small {
   display: block;
-  color: #636c78;
+  color: var(--ui-muted);
   font-size: 11px;
   padding: 6px 12px;
   text-align: right;
@@ -533,8 +551,8 @@
   width: 11px;
   height: 11px;
   border: 2px solid white;
-  box-shadow: 0 0 0 1px #22334a;
-  background: #1962d5;
+  box-shadow: 0 0 0 1px var(--ui-text);
+  background: var(--ui-ink);
   position: absolute;
   top: 50%;
   left: 50%;
@@ -567,7 +585,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid #d8dee6;
+  border: 1px solid var(--ui-edge);
   border-radius: 10px;
   margin-top: 6px;
   min-height: 44px;
@@ -577,7 +595,7 @@
   font-weight: 500;
 }
 .date-label svg {
-  color: #66707c;
+  color: var(--ui-muted);
   flex: none;
 }
 .rally .editor .kor-date input.date-guard {
@@ -595,7 +613,7 @@
 .picker {
   padding: 10px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--ui-paper);
   border-radius: 12px;
   margin: 5px 0;
   max-width: 380px;
@@ -612,15 +630,15 @@
   font-size: 14px;
 }
 .days span {
-  color: #717887;
+  color: var(--ui-muted);
 }
 .days button[aria-pressed="true"] {
-  background: #f55b19;
-  color: #fff;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
   border-radius: 9px;
 }
 .days button:hover {
-  box-shadow: inset 0 0 0 1px #ff631f;
+  box-shadow: inset 0 0 0 1px var(--ui-ink);
   border-radius: 9px;
 }
 .month {

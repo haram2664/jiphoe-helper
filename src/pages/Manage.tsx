@@ -1,4 +1,5 @@
-import { Candles, goalOf } from "./RallyIcons";
+import { goalOf } from "./RallyIcons";
+import {Cover,CoverPicker,resizeCover} from './Cover';
 import { scoped } from "./community";
 import { KoreanDate } from "./KoreanDate";
 import {DraftAssist} from './RallyAi';
@@ -35,6 +36,15 @@ export function Editor({
 }: Props & { participantCount: number; posts: Community["posts"] }) {
   const key = scoped("rallyDraft" + (e?.id ?? "new"));
   const workKey = "work:" + key;
+  const [cover,chooseCover]=useTabField<string>(key+'-image',local<string>(key+'-image','keep'));
+  const source=cover==='keep'?e?.cover||'':cover;
+  const [reading,readImage]=useState(false);
+  const [imageError,imageFail]=useState('');
+  async function changeCover(file?:File){
+    readImage(true);imageFail('');
+    try{chooseCover(file?await resizeCover(file):'');S(false);E('');}
+    catch(err){imageFail((err as Error).message)}finally{readImage(false)}
+  }
   const [draft] = useState(() =>
     readTab<{ data: Draft; rep: string } | null>(workKey, null),
   );
@@ -67,6 +77,8 @@ export function Editor({
     [preview, P] = useTabField(key + "preview", false),
     [filing, showFiling] = useTabField(key + "filing", false),
     [saved, S] = useState(false);
+  const [manualCategory, setManualCategory] = useTabField(key + 'manualCategory', false);
+  const directCategory = manualCategory || !categories.includes(d.cat) || d.cat === '직접입력';
   const [original] = useState({ d, rep });
   const [hosts] = useState<Record<string, string>>(() => ({
     개인: profile().nick,
@@ -133,6 +145,7 @@ export function Editor({
   function store() {
     try {
       localStorage.setItem(key, JSON.stringify(d));
+      localStorage.setItem(key+'-image',JSON.stringify(cover));
       localStorage.setItem(scoped("rep" + (e?.id ?? "new")), rep);
       S(true);
     } catch {
@@ -145,6 +158,7 @@ export function Editor({
     try {
       const { id } = await request<{ id: number }>("/save", {
         id: e?.id,
+        cover,
         data: {
           ...d,
           tags: [...new Set(d.tags.split(/[\s#]+/).filter(Boolean))].join(" "),
@@ -155,6 +169,7 @@ export function Editor({
         d.kind === "단체" ? rep.trim() : "",
       );
       localStorage.removeItem(key);
+      localStorage.removeItem(key+'-image');
       writeTab(workKey, undefined);
       if (!e) localStorage.removeItem(scoped("repnew"));
       await load();
@@ -185,7 +200,7 @@ export function Editor({
         <h2>공개 전 미리보기</h2>
         <p>카드와 상세 화면에 공개할 정보를 확인해 주세요.</p>
         <div className="art">
-          <Candles count={participantCount} goal={goalOf(d)} />
+          <Cover source={source} pending/>
           <span>{d.cat}</span>
         </div>
         <h3>{d.title}</h3>
@@ -242,7 +257,7 @@ export function Editor({
             다시 편집
           </button>
           <button className="btn primary" disabled={busy} onClick={publish}>
-            {busy ? "게시 전 검사 중…" : e ? "수정 저장" : "집회 등록"}
+            {busy ? source?'검사 중…':'AI 이미지 생성 중…' : e ? "수정 저장" : "집회 등록"}
           </button>
         </div>
       </div>
@@ -252,6 +267,7 @@ export function Editor({
       className="editor"
       onSubmit={(ev) => {
         ev.preventDefault();
+        if (busy||reading) return;
         if (d.songUrl && !validLink(d.songUrl))
           return E("노래 링크는 https://로 시작하는 주소를 입력해 주세요.");
         if (d.end <= d.start)
@@ -266,6 +282,11 @@ export function Editor({
           ].some((x) => !x.trim())
         )
           return E("필수 항목을 입력해 주세요.");
+        const submitter = (ev.nativeEvent as SubmitEvent).submitter;
+        if (submitter?.getAttribute('value') === 'publish') {
+          void publish();
+          return;
+        }
         P(true);
         ev.currentTarget.closest("dialog")?.scrollTo(0, 0);
       }}
@@ -380,25 +401,31 @@ export function Editor({
           </select>
         </label>
       ) : null}
-      {!categories.includes(d.cat) &&
-        field("cat", "분야 직접입력", true, "text", 24)}
       {field("title", "집회명", true, "text", 60)}
       <div className="pair">
+        <div>
         <label>
           분야
           <select
-            value={categories.includes(d.cat) ? d.cat : "직접입력"}
-            onChange={(x) =>
-              update({
-                cat: x.target.value === "직접입력" ? "" : x.target.value,
-              })
-            }
+            aria-label="분야"
+            value={directCategory ? '직접입력' : d.cat}
+            onChange={(x) => {
+              const manual = x.target.value === '직접입력';
+              setManualCategory(manual);
+              update({cat: manual ? '' : x.target.value});
+            }}
           >
             {categories.map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
         </label>
+        {directCategory && <label>분야 직접입력 *
+          <input name="cat" required maxLength={24} autoFocus={manualCategory}
+            placeholder="예: 지역사회" value={d.cat}
+            onChange={(x)=>{setManualCategory(true);update({cat:x.target.value})}} />
+        </label>}
+        </div>
         {field(
           "host",
           d.kind === "개인" ? "공개 주최자명" : "단체명",
@@ -435,12 +462,14 @@ export function Editor({
           {field("expected", "예상 인원(명)", true, "number")}
           <p className="note">
             {e && goalOf(e)
-              ? `촛불 기준은 최초 목표 ${goalOf(e).toLocaleString()}명으로 유지돼요.`
-              : "처음 등록한 예상 인원이 촛불 목표가 돼요. 목표의 10%마다 한 개씩 켜져요."}
+              ? `참여 목표는 최초 ${goalOf(e).toLocaleString()}명으로 유지돼요.`
+              : "처음 등록한 예상 인원이 참여 목표가 돼요."}
           </p>
         </>
       )}
       {field("goal", "개최 목적", true, "area", 240)}
+      <CoverPicker source={source} change={changeCover} disabled={busy||reading} restore={e?.cover&&cover!=='keep'?()=>{chooseCover('keep');S(false);imageFail('')}:undefined}/>
+      {imageError&&<p role="alert">{imageError}</p>}
       {field("tags", "태그 · 띄어쓰기로 구분")}
       <h3>현장 안내</h3>
       {field("route", "행진 경로", false, "area", 350)}
@@ -482,11 +511,15 @@ export function Editor({
         미리보기에서 신고 서류를 자동으로 작성할 수 있어요.
       </p>
       {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        <button className="btn" type="button" onClick={store}>
+      {busy&&!source&&<p role="status">AI가 대표 이미지를 만들고 있어요. 등록이 끝날 때까지 기다려 주세요.</p>}
+      <div className="actions rally-submit">
+        <button className="btn" type="button" disabled={busy||reading} onClick={store}>
           {saved ? "임시 저장됨" : "임시 저장"}
         </button>
-        <button className="btn primary">미리보기</button>
+        <button className="btn" type="submit" value="preview" disabled={busy||reading}>미리보기</button>
+        <button className="btn primary" type="submit" value="publish" disabled={busy||reading}>
+          {busy ? source?'검사 중…':'생성 중…' : e ? "수정 저장" : "집회 등록"}
+        </button>
       </div>
     </form>
   );

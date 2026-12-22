@@ -10,10 +10,12 @@ import {
   Search,
   Share2,
   ShieldCheck,
+  Sun,
+  Moon,
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { request, kst, slots, formatDate, type Community } from "./community";
+import { request, kst, slots, formatDate, displayName, type Community } from "./community";
 
 import type { Rally } from "./events";
 import { useTabField } from "./workspace";
@@ -58,6 +60,15 @@ export function useAction() {
 }
 export function MenuPanel() {
   const { change, open, data } = useContext(Civic);
+  const [dark,setDark]=useState(()=>document.documentElement.dataset.ground==='dark');
+  function selectTheme(next:boolean){
+    const theme=next?'dark':'light';
+    const root=document.documentElement;
+    root.dataset.ground=theme;
+    root.style.removeProperty('background-color');
+    setDark(next);
+    try {localStorage.setItem('candlecollect-theme',theme)} catch { /* 이 탭에서만 적용 */ }
+  }
   const items = [
     ["집회 찾기", Search, 0],
 
@@ -76,6 +87,10 @@ export function MenuPanel() {
   return (
     <div className="drawer">
       <h2>메뉴</h2>
+      <div role="group" aria-label="화면 모드" className="mode-picker">
+        <button aria-pressed={!dark} onClick={()=>selectTheme(false)}><Sun size={17}/>라이트 모드</button>
+        <button aria-pressed={dark} onClick={()=>selectTheme(true)}><Moon size={17}/>다크 모드</button>
+      </div>
       {items.map(([label, Icon, n]) => (
         <button key={n} onClick={() => (n < 3 ? change(n) : open(n))}>
           <Icon size={21} />
@@ -133,8 +148,7 @@ export function Account() {
       {!data.login && !register && <SocialAccounts loggedIn={false}/>}
       {data.login ? (
         <>
-          <h3>{data.login} 님</h3>
-          <p>참여한 집회마다 촛불 한 개가 모여요.</p>
+          <h3>{data.accountProfile?.socialName||data.accountProfile?.nickname ? displayName(data) : data.login} 님</h3>
           <SocialAccounts loggedIn />
           {!localStorage.linked && (
             <div className="block">
@@ -296,6 +310,12 @@ export function LinkTools({
 export function Timeline({ e, stale }: { e: Rally; stale: boolean }) {
   const { data, load } = useContext(Civic),
     { run, busy, feedback } = useAction();
+  const occupied = data.entries.flatMap(({id,data:d})=>{
+    if(id===e.id || !data.joined.includes(id)) return [];
+    const times=slots(d);
+    const ranges=times.length?times.filter((_,i)=>data.times.some(t=>t.event===id&&t.mine&&t.slot===i)):[d];
+    return ranges.map(s=>({...s,title:d.title}));
+  });
   return (
     <div className="editor">
       <h2>참여 시간 선택</h2>
@@ -319,24 +339,27 @@ export function Timeline({ e, stale }: { e: Rally; stale: boolean }) {
       {slots(e).map((s, i) => {
         const r = data.times.find((x) => x.event === e.id && x.slot === i),
           full = !!r && e.mode === "1인 시위",
-          closed = e.closed || s.end <= kst();
+          closed = e.closed || s.end <= kst(),
+          conflict = !r?.mine && !closed && occupied.find(o=>o.start<s.end && o.end>s.start);
         return (
           <button
             className="notice"
             key={i}
             aria-pressed={!!r?.mine}
-            disabled={stale || busy || (!r?.mine && (full || closed))}
+            disabled={stale || busy || !!conflict || (!r?.mine && (full || closed))}
             onClick={() =>
               run({ kind: "shift", id: e.id, slot: i, on: !r?.mine })
             }
           >
-            {formatDate(s.start, s.end)}
+            <span>{formatDate(s.start, s.end)}
+              {conflict&&<small className="time-conflict">{conflict.title} 참여 예정</small>}
+            </span>
             <strong>
               {r?.mine
                 ? "신청 취소"
                 : closed
                   ? "마감"
-                  : full
+                  : conflict ? '시간 겹침' : full
                     ? "예약됨"
                     : "신청"}
             </strong>

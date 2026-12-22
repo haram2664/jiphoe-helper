@@ -141,7 +141,7 @@ export function MeetingPoint({
             radius: 9,
             color: "#fff",
             weight: 3,
-            fillColor: "#ff591c",
+            fillColor: "#111111",
             fillOpacity: 1,
             interactive: false,
           });

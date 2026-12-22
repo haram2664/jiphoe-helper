@@ -1,10 +1,10 @@
 .rally {
-  color: #161719;
-  --line: #e9eaec;
+  color: var(--ui-ink);
+  --line: var(--ui-rule);
   letter-spacing: -0.01em;
 }
 .rally .wrap {
-  width: min(1000px, 91%);
+  width: min(1180px, 91%);
 }
 .rally .bar {
   height: 78px;
@@ -18,41 +18,34 @@
 .rally .hamb {
   width: 28px;
 }
-.rally .bar .temp {
-  background: #f6f6f7;
-  color: #202124;
-  font-size: 14px;
-  gap: 4px;
-}
-.rally .bar .temp svg:first-child {
-  color: #fa6623;
-}
+.rally .bar .bell { margin-left: auto; }
+.rally .finder.category-search { margin: -8px 0 24px; font-size: 14px; white-space: nowrap; }
 .rally .signin {
   font-size: 15px;
 }
 .rally .primary.btn:not(.joined) {
-  background: #151515;
-  border-color: #151515;
-  color: white;
+  background: var(--ui-ink);
+  border-color: var(--ui-ink);
+  color: var(--ui-paper);
 }
 .rally .primary.btn:not(.joined):enabled:hover {
-  background: #333;
+  background: var(--ui-text);
 }
 .rally .searchrow {
   gap: 12px;
 }
 .rally .finder {
-  background: #f6f6f7;
+  background: var(--ui-soft);
   border: 1px solid transparent;
   border-radius: 12px;
   box-shadow: none;
   gap: 10px;
 }
 .rally .finder:focus-within {
-  border-color: #555;
+  border-color: var(--ui-muted);
 }
 .rally .finder input::placeholder {
-  color: #686b72;
+  color: var(--ui-muted);
 }
 .rally .finder,
 .rally .create {
@@ -70,18 +63,18 @@
 }
 .rally .cats button {
   height: 52px;
-  background: white;
+  background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   padding: 0 2px;
-  color: #686a70;
+  color: var(--ui-muted);
   font-size: 15px;
 }
 .rally .cats button[aria-pressed="true"],
 .rally .cats button:hover {
-  color: #111;
-  border-color: #161616;
+  color: var(--ui-ink);
+  border-color: var(--ui-ink);
   font-weight: 700;
 }
 .rally .heading {
@@ -92,7 +85,7 @@
   font-size: 22px;
 }
 .rally .heading em {
-  color: #71747b;
+  color: var(--ui-muted);
   font-weight: 600;
   font-size: 19px;
 }
@@ -103,12 +96,12 @@
 .rally .cards article {
   display: grid;
   grid-template-columns: 30% minmax(0, 1fr);
-  border: 1px solid #e5e6e9;
+  border: 1px solid var(--ui-rule);
   box-shadow: none;
   border-radius: 18px;
 }
 .rally .cards .art {
-  background: #f6f7f9;
+  background: var(--ui-soft);
   aspect-ratio: auto;
   max-height: none;
   min-height: 0;
@@ -116,7 +109,7 @@
 .cards .art span,
 .cards .save {
   box-shadow: none;
-  color: #25272b;
+  color: var(--ui-ink);
 }
 .cards .art span {
   top: 18px;
@@ -128,7 +121,7 @@
   width: 38px;
 }
 .cards .save.marked {
-  color: #e25517;
+  color: var(--ui-ink);
 }
 .cards .copy {
   padding: 24px 28px;
@@ -145,22 +138,27 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 14px;
-  color: #64676e;
+  color: var(--ui-muted);
   margin: 5px 0 18px;
 }
 .cards .byline .tags {
   margin: 0;
-  color: #686b72;
+  color: var(--ui-muted);
   font-size: 14px;
 }
+.cards .byline .match-reason {
+  color: var(--ui-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
 .cards .meta {
-  color: #34363a;
+  color: var(--ui-text);
   gap: 10px;
   margin-bottom: 7px;
   font-size: 15px;
 }
 .cards .meta svg {
-  color: #71747b;
+  color: var(--ui-muted);
 }
 .card-foot {
   display: flex;
@@ -173,10 +171,10 @@
 }
 .card-foot .people {
   margin: 0;
-  color: #62656b;
+  color: var(--ui-muted);
 }
 .card-foot .people b {
-  color: #202124;
+  color: var(--ui-ink);
 }
 .card-foot .actions {
   border: 0;
@@ -326,8 +324,8 @@
   display: grid;
   place-items: center;
   background:
-    radial-gradient(ellipse at 50% 68%, #71403477, transparent 65%),
-    linear-gradient(165deg, #191a2b 0%, #3c2d40 60%, #281f30 100%);
+    radial-gradient(ellipse at 50% 68%, #36363677, transparent 65%),
+    linear-gradient(165deg, var(--ui-ink) 0%, var(--ui-text) 60%, var(--ui-ink) 100%);
 }
 .vigil::before {
   content: "";
@@ -336,13 +334,13 @@
   filter: blur(2px);
   opacity: 0.72;
   background:
-    radial-gradient(circle at 6% 61%, #fca45088 2px, transparent 5px),
-    radial-gradient(circle at 13% 56%, #ffaa6955 3px, transparent 6px),
-    radial-gradient(circle at 24% 62%, #ffe39677 1px, transparent 4px),
-    radial-gradient(circle at 84% 59%, #ffb149aa 2px, transparent 5px),
-    radial-gradient(circle at 92% 50%, #ffbe735e 3px, transparent 7px),
-    radial-gradient(circle at 97% 61%, #ff823199 2px, transparent 6px),
-    radial-gradient(circle at 74% 54%, #ffdb9a66 1px, transparent 4px);
+    radial-gradient(circle at 6% 61%, #0c0c0c88 2px, transparent 5px),
+    radial-gradient(circle at 13% 56%, #0c0c0c55 3px, transparent 6px),
+    radial-gradient(circle at 24% 62%, #0c0c0c77 1px, transparent 4px),
+    radial-gradient(circle at 84% 59%, #0c0c0caa 2px, transparent 5px),
+    radial-gradient(circle at 92% 50%, #0c0c0c5e 3px, transparent 7px),
+    radial-gradient(circle at 97% 61%, #0c0c0c99 2px, transparent 6px),
+    radial-gradient(circle at 74% 54%, #bcbcbc66 1px, transparent 4px);
 }
 .vigil .glass-lights {
   position: absolute;
@@ -356,18 +354,18 @@
   background:
     radial-gradient(
       ellipse at 50% 53%,
-      #8d4d2a 0%,
-      #623536 22%,
+      var(--ui-ink) 0%,
+      var(--ui-text) 22%,
       transparent 62%
     ),
-    linear-gradient(165deg, #191a2b, #39293c 60%, #211b29);
+    linear-gradient(165deg, var(--ui-ink), var(--ui-text) 60%, var(--ui-ink));
 }
 .cards .art .save {
-  background: #ffffffed;
-  color: #1b1c20;
+  background: var(--ui-overlay);
+  color: var(--ui-ink);
 }
 .cards .art .save.marked {
-  color: #c54b13;
+  color: var(--ui-ink);
 }
 .rally .card-foot .people {
   min-width: 0;
@@ -384,3 +382,51 @@
     height: 152px;
   }
 }
+.rally .bar .brand {font-size:24px;letter-spacing:-1.1px;gap:9px;color:var(--ui-ink);font-weight:800;white-space:nowrap}
+.rally .bar .brand img {width:40px;height:auto}
+.rally main.wrap {padding-top:22px}
+.rally .cats {margin-bottom:20px}
+.rally .heading {margin-bottom:14px}
+.rally .cards.compact {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rally .compact article {display:flex;flex-direction:column;border-radius:15px;min-width:0}
+.rally .compact .art {height:114px;flex:none}
+.compact .art .rally-call{height:76%;margin:0}
+.compact .art span{left:12px;top:12px;font-size:12px;padding:4px 8px;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compact .art .save{width:34px;height:34px;top:10px;right:10px}
+.compact .copy{padding:14px 16px 13px;display:flex;flex-direction:column;flex:1}
+.compact .titleLine button{font-size:19px;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.compact .byline,.compact .byline .tags{font-size:13px}
+.compact .byline{margin:4px 0 10px;gap:2px 8px}
+.compact .byline>span,.compact .meta>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block}
+.compact .meta{gap:7px;font-size:14px;margin-bottom:4px;line-height:1.5}
+.compact .meta svg{width:15px;height:15px}
+.compact .meta:last-of-type{margin-bottom:0}
+.compact .card-foot{margin-top:auto;border:0;padding-top:10px;gap:6px;flex-wrap:wrap}
+.compact .card-foot .actions{gap:6px;flex:0 0 auto;min-width:0;margin-left:auto}
+.compact .card-foot .btn{min-width:72px;min-height:38px;padding:7px 10px;font-size:13px}
+.compact .card-foot .people{flex-wrap:wrap;font-size:13px;gap:3px}
+.compact .card-foot .people span{font-size:12px}
+@media(min-width:1150px){.rally .cards.compact{grid-template-columns:repeat(3,minmax(0,1fr))}.rally .compact .art{height:128px}}
+@media(max-width:740px){
+ .rally .bar .brand{font-size:20px;gap:6px}
+ .rally .bar .brand img{width:31px}
+ .rally .bar{gap:10px}
+ .rally .cards.compact{grid-template-columns:1fr;gap:12px}
+ .rally .compact article{position:relative;--thumb:clamp(90px,26vw,132px)}
+ .rally .compact .art{position:absolute;top:12px;left:12px;width:var(--thumb);height:114px;border-radius:10px}
+ .compact .art span{top:auto;bottom:5px;left:5px;max-width:calc(100% - 10px);font-size:11px;padding:2px 5px}
+ .compact .art .save{width:30px;height:30px;top:4px;right:4px}
+ .compact .art .rally-call{height:54%;width:62%}
+ .compact .copy{padding:12px}
+ .compact .copy>:not(.card-foot){margin-left:calc(var(--thumb) + 12px)}
+ .compact .titleLine button{font-size:17px}
+ .compact .titleLine small{font-size:10px;padding:3px 4px}
+ .compact .byline{margin-top:3px;margin-bottom:6px}
+ .compact .byline .tags{display:none}
+ .compact .meta{font-size:13px;gap:5px;margin-bottom:3px}
+ .compact .meta:first-of-type span{white-space:normal}
+ .compact .meta>span{white-space:normal;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+ .compact .byline + .meta>span{-webkit-line-clamp:2}
+ .compact .card-foot{margin-top:8px;border-top:1px solid var(--line)}
+}
+@media(max-width:370px){.rally .bar .brand img{display:none}.rally .bar{gap:6px}.compact .card-foot .btn{min-width:64px;padding:7px}}

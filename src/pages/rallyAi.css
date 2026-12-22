@@ -1,13 +1,13 @@
 .rally .ai-box {
-  background: #fff9f3;
-  border: 1px solid #efddca;
+  background: var(--ui-soft);
+  border: 1px solid var(--ui-edge);
   border-radius: 14px;
   margin: 15px 0;
   text-align: left;
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: keep-all;
-  color: #2b2521;
+  color: var(--ui-ink);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -29,7 +29,7 @@
 }
 .ai-box summary svg:first-child,
 .ai-box .ai-top svg {
-  color: #bf520d;
+  color: var(--ui-ink);
   flex-shrink: 0;
 }
 .ai-box summary svg:last-child {
@@ -52,7 +52,7 @@
   line-height: 1.65;
 }
 .rally .ai-body small {
-  color: #695749;
+  color: var(--ui-muted);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -63,13 +63,13 @@
   font-weight: 650;
   font-size: 14px;
   padding: 8px 12px;
-  background: #191919;
-  color: white;
+  background: var(--ui-ink);
+  color: var(--ui-paper);
 }
 .rally .ai-body .ai-link {
-  background: white;
-  color: #56351e;
-  border: 1px solid #e5d4c3;
+  background: var(--ui-paper);
+  color: var(--ui-text);
+  border: 1px solid var(--ui-edge);
 }
 .ai-action:disabled {
   opacity: 0.55;
@@ -78,40 +78,40 @@
   display: grid;
   grid-template-columns: 78px 1fr;
   gap: 6px;
-  border-top: 1px solid #efddca;
+  border-top: 1px solid var(--ui-edge);
   padding: 8px 0;
 }
 .rally .ai-body dt {
-  color: #71533e;
+  color: var(--ui-muted);
   font-weight: 650;
 }
 .rally .ai-body .ai-alert,
 .rally .ai-body [role="alert"] {
-  color: #973f09;
+  color: var(--ui-ink);
 }
 .ai-body svg {
   vertical-align: middle;
 }
 .ai-group {
-  border-top: 1px solid #efddca;
+  border-top: 1px solid var(--ui-edge);
   padding-top: 9px;
 }
 .rally .ai-group button {
   font-size: 14px;
   padding: 6px;
-  color: #904011;
+  color: var(--ui-ink);
   text-decoration: underline;
 }
 .rally .post[id^="report-"]:focus {
-  outline: 2px solid #ce621d;
+  outline: 2px solid var(--ui-ink);
   outline-offset: 2px;
 }
 .rally .ai-before {
-  color: #766251;
+  color: var(--ui-muted);
 }
 .rally .ai-body .ai-summary {
   padding: 12px;
-  background: white;
+  background: var(--ui-paper);
   border-radius: 10px;
 }
 .rally .ai-write .ai-top svg:last-child {
@@ -125,21 +125,21 @@
   grid-template-columns: 1fr 1fr;
   margin: 0 15px 14px;
   padding: 3px;
-  background: #f0e8de;
+  background: var(--ui-rule);
   border-radius: 11px;
 }
 .rally .ai-switch button {
   font-size: 14px;
   min-height: 42px;
   padding: 5px;
-  color: #6e5a48;
+  color: var(--ui-muted);
   font-weight: 600;
   border-radius: 9px;
 }
 .rally .ai-switch button[aria-pressed="true"] {
-  background: white;
-  color: #23170d;
-  box-shadow: 0 1px 4px #46240816;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow: 0 1px 4px #36363616;
 }
 .rally .ai-write .ai-body textarea {
   min-height: 84px;
@@ -152,7 +152,7 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 0;
-  border-top: 1px solid #eadaca;
+  border-top: 1px solid var(--ui-edge);
   cursor: pointer;
   font-weight: 400;
   white-space: pre-line;
@@ -164,7 +164,7 @@
   flex: none;
   margin: 3px 0 0;
   padding: 0;
-  accent-color: #ba500e;
+  accent-color: var(--ui-ink);
   appearance: auto;
 }
 .rally .ai-options b {
