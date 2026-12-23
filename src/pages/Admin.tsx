@@ -1,9 +1,11 @@
 import { useContext, useRef, useState } from "react";
-import { ShieldCheck, Trash2 } from "lucide-react";
+import { ShieldCheck, Trash2, Users } from "lucide-react";
 import { Civic } from "./Civic";
 import { checkLabel, type PoliceCheck } from "../fields";
+import { PolicePanel } from './PolicePanel';
 
 type Dashboard = {
+  memberCount: number | null;
   events: {
     id: number;
     title: string;
@@ -153,6 +155,10 @@ export function Admin() {
         </form>
       ) : (
         <>
+          <div className="admin-members" role="status">
+            <Users size={19} aria-hidden />가입 회원 수
+            <strong>{data.memberCount == null ? '집계 불가 · 새로고침해 주세요' : `${data.memberCount.toLocaleString('ko-KR')}명`}</strong>
+          </div>
           <div className="tools">
             <button disabled={busy} onClick={() => access()}>
               새로고침
@@ -161,6 +167,7 @@ export function Admin() {
               관리자 로그아웃
             </button>
           </div>
+          <PolicePanel authorization={()=>"Bearer "+encodeURIComponent(key.current)} logout={logout} refresh={()=>Promise.all([load(),access()])}/>
           <div className="choices">
             <button aria-pressed={!flags} onClick={() => tab(false)}>
               집회 {data.events.length}

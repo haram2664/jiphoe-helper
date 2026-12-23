@@ -1,6 +1,8 @@
 import type { Draft } from "../fields";
 export * from "../fields";
 export type Entry = {
+  policeSchedule?: boolean;
+  aiTopics?: string[];
   id: number;
   data: Draft;
   mine: boolean;

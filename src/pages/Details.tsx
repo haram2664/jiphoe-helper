@@ -153,7 +153,7 @@ function Basic({ e }: { e: Rally }) {
         )}
         {(!e.check?.confirmed || result) && (
           <p className="note">
-            서울경찰청의 최근 주요 집회만 대조해요. AI 대조 결과는 신고 접수
+            {e.policeSchedule ? '경찰청 공개 공지에서 가져온 일정이에요.' : '서울경찰청의 최근 주요 집회만 대조해요.'} AI 대조 결과는 신고 접수
             증명이 아니에요.
           </p>
         )}

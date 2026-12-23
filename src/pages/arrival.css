@@ -59,6 +59,9 @@ html[data-ground=dark] .welcome .ask>svg{color:#b0b4ff}
 @media(max-width:365px){.edition .wrap.bar{gap:9px}.edition .bar .explore svg{display:none}.ideas button{font-size:11px;padding:7px}.edition .ask input{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.turn{animation:none}}
 .edition.browse main.wrap{padding-top:38px}
+.edition .schedule-topics{font-size:12px;font-weight:600;color:var(--ui-muted);margin-bottom:4px;line-height:1.5}
+.edition .public-topic{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:600;margin:-6px 0 18px}
+.edition .public-topic select{width:auto;min-height:40px;padding:0 12px;border-radius:12px;color:var(--ui-ink);background:var(--panel);border:1px solid var(--line);font:inherit}
 .edition .cats button{flex-direction:row;gap:6px;align-items:center;white-space:nowrap}
 .edition button{touch-action:manipulation}
 .edition dialog{overscroll-behavior:contain}

@@ -1,6 +1,7 @@
 import auth, { identity, type Env } from "./account";
 import social from './social';
 import admin from "./admin";
+import { scheduledSync } from './policeSync';
 import { review } from "./review";
 import {masked} from '../src/rallyAi';
 import { kst, type Draft } from "../src/fields";
@@ -23,6 +24,7 @@ app.use("*", async (c, next) => {
     c.req.method === "POST" &&
     !c.req.path.startsWith("/api/account/") &&
     c.req.path !== '/api/community/discover' &&
+    !c.req.path.startsWith('/api/police-sync/') &&
     !c.get("person")
   )
     return c.json({ error: "로그인 후 이용해 주세요." }, 401);
@@ -32,6 +34,7 @@ app.use("*", async (c, next) => {
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
+app.post('/police-sync/:region',scheduledSync);
 
 app.route('/account/social',social);
 app.route("/account", auth);

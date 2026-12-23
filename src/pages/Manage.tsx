@@ -3,7 +3,7 @@ import {Cover,CoverPicker,resizeCover} from './Cover';
 import { scoped } from "./community";
 import { KoreanDate } from "./KoreanDate";
 import {DraftAssist} from './RallyAi';
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { readTab, writeTab, useTabField } from "./workspace";
 import { PlaceField } from "./PlaceField";
 import {
@@ -12,7 +12,7 @@ import {
   local,
   profile,
   request,
-  categories,
+  topicChoices,
   formatDate,
   type Community,
   type Draft,
@@ -53,7 +53,7 @@ export function Editor({
         draft?.data ??
         local<Draft>(
           key,
-          e?.custom ?? { ...blank, host: profile().nick, mode: "개인 집회" },
+          e?.custom ?? { ...blank, cat:'', host: profile().nick, mode: "개인 집회" },
         );
       if (e) return initial;
       return {
@@ -78,7 +78,27 @@ export function Editor({
     [filing, showFiling] = useTabField(key + "filing", false),
     [saved, S] = useState(false);
   const [manualCategory, setManualCategory] = useTabField(key + 'manualCategory', false);
-  const directCategory = manualCategory || !categories.includes(d.cat) || d.cat === '직접입력';
+  const [auto,setAuto]=useTabField(key+'autoTopic',!e&&!d.cat&&!manualCategory);
+  const [classifying,setClassifying]=useState(false);
+  const [categoryNote,setCategoryNote]=useState('');
+  const directCategory = !auto && (manualCategory || !topicChoices.includes(d.cat));
+  useEffect(()=>{
+    if(!auto||!d.title.trim()||!d.goal.trim()){
+      setClassifying(false);setCategoryNote('');return;
+    }
+    let current=true;
+    setClassifying(true);setCategoryNote('AI가 분야를 고르고 있어요…');
+    const timer=setTimeout(async()=>{
+      try{
+        const {category}=await request<{category:string}>('/classify',{title:d.title,goal:d.goal});
+        if(!current)return;
+        set(old=>({...old,cat:category}));S(false);
+        setCategoryNote(category?`AI 추천: ${category} · 다른 분야를 직접 고를 수도 있어요.`:'주제가 명확하지 않아요. 분야를 직접 선택해 주세요.');
+      }catch{if(current)setCategoryNote('AI 분류에 실패했어요. 분야를 직접 선택해 주세요.')}
+      finally{if(current)setClassifying(false)}
+    },1200);
+    return ()=>{current=false;clearTimeout(timer)};
+  },[auto,d.title,d.goal]);
   const [original] = useState({ d, rep });
   const [hosts] = useState<Record<string, string>>(() => ({
     개인: profile().nick,
@@ -95,6 +115,8 @@ export function Editor({
       writeTab(workKey, { data: d, rep });
   }, [d, rep, original, workKey]);
   function update(p: Partial<Draft>) {
+    if(p.cat!==undefined)setAuto(false);
+    else if(auto&&((p.title!==undefined&&p.title!==d.title)||(p.goal!==undefined&&p.goal!==d.goal)))p={...p,cat:''};
     set((old) => ({ ...old, ...p }));
     S(false);
     E("");
@@ -268,6 +290,8 @@ export function Editor({
       onSubmit={(ev) => {
         ev.preventDefault();
         if (busy||reading) return;
+        if(classifying)return E('분야를 분류하고 있어요. 잠시 후 다시 시도해 주세요.');
+        if(!d.cat.trim())return E('분야를 선택해 주세요.');
         if (d.songUrl && !validLink(d.songUrl))
           return E("노래 링크는 https://로 시작하는 주소를 입력해 주세요.");
         if (d.end <= d.start)
@@ -408,18 +432,21 @@ export function Editor({
           분야
           <select
             aria-label="분야"
-            value={directCategory ? '직접입력' : d.cat}
+            value={auto?'auto':directCategory ? '직접입력' : d.cat}
             onChange={(x) => {
+              if(x.target.value==='auto'){setAuto(true);setManualCategory(false);set(old=>({...old,cat:''}));S(false);return}
               const manual = x.target.value === '직접입력';
               setManualCategory(manual);
               update({cat: manual ? '' : x.target.value});
             }}
           >
-            {categories.map((x) => (
+            <option value="auto">{auto&&d.cat?`AI 자동 · ${d.cat}`:'AI 자동 분류'}</option>
+            {[...topicChoices,'직접입력'].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
         </label>
+        {auto&&<p role="status" className="note">{categoryNote||'집회명과 개최 목적을 입력하면 AI가 분야를 골라요.'}</p>}
         {directCategory && <label>분야 직접입력 *
           <input name="cat" required maxLength={24} autoFocus={manualCategory}
             placeholder="예: 지역사회" value={d.cat}
@@ -516,8 +543,8 @@ export function Editor({
         <button className="btn" type="button" disabled={busy||reading} onClick={store}>
           {saved ? "임시 저장됨" : "임시 저장"}
         </button>
-        <button className="btn" type="submit" value="preview" disabled={busy||reading}>미리보기</button>
-        <button className="btn primary" type="submit" value="publish" disabled={busy||reading}>
+        <button className="btn" type="submit" value="preview" disabled={busy||reading||classifying}>미리보기</button>
+        <button className="btn primary" type="submit" value="publish" disabled={busy||reading||classifying}>
           {busy ? source?'검사 중…':'생성 중…' : e ? "수정 저장" : "집회 등록"}
         </button>
       </div>

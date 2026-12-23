@@ -208,7 +208,7 @@ export async function assist(c: Context<Env>) {
   return bad(c, "AI가 내용을 정리하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }
 
-async function ask(c:Context<Env>,instruction:string,input:unknown,signal=AbortSignal.timeout(32000)){
+export async function ask(c:Context<Env>,instruction:string,input:unknown,signal=AbortSignal.timeout(32000)){
     const response = await fetch(
       c.env.BAZE_API_BASE.replace(/\/$/, "") + "/chat/completions",
       {

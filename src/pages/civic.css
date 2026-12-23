@@ -346,6 +346,19 @@
 .rally .program .turn label {
   margin-top: 12px;
 }
+.police-panel{margin:16px 0;border:1px solid var(--line);border-radius:16px;padding:0 16px;overflow-wrap:anywhere}
+.police-panel summary,.sync-row>div,.sync-actions,.police-panel button{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.police-panel summary{cursor:pointer;font-weight:700;min-height:52px;list-style:none}
+.police-panel[open] summary svg{transform:rotate(180deg)}
+.police-panel p{font-size:14px;line-height:1.7;margin:8px 0 14px}
+.police-panel .sync-actions{justify-content:flex-start}
+.police-panel button{padding:8px 12px;background:var(--ui-soft);border-radius:12px;font-weight:600;font-size:14px;min-height:40px}
+.police-panel button:disabled{opacity:.55}
+.admin-panel .rally-update{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;min-height:46px}
+.sync-row{border-top:1px solid var(--line);padding:12px 0;font-size:14px;line-height:1.75}
+.sync-row a{color:var(--blue);font-weight:650}.sync-row small{font-size:13px;color:var(--ui-muted)}
+.admin-panel .admin-members {display:flex;align-items:center;gap:8px;background:var(--ui-soft);border-radius:14px;padding:16px;margin:16px 0;font-weight:600;flex-wrap:wrap}
+.admin-members strong {margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums}
 .admin-panel h2 {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { syncStatus,syncAdmin } from './policeSync';
 import { signature, checkOf } from "./police";
 import type { Env } from "./account";
 import { bad, bearerToken, rateLimited, sameToken } from "./lib";
@@ -14,17 +15,36 @@ admin.use("*", async (c, next) => {
     return c.json({ error: "관리자 비밀번호를 확인해 주세요." }, 401);
   await next();
 });
+async function registeredCount(secret: string) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
+  const token = await crypto.subtle.sign('HMAC', key, enc.encode('candlecollect:count:v1'));
+  const response = await fetch('https://bjxmxnpcztmeujdgybrt.supabase.co/functions/v1/candle-count', {
+    method:'POST', redirect:'manual', signal:AbortSignal.timeout(5000),
+    headers:{'x-count-key':btoa(String.fromCharCode(...new Uint8Array(token)))},
+  });
+  if (!response.ok) return null;
+  const {count} = await response.json<{count:number}>();
+  return Number.isSafeInteger(count) && count >= 0 ? count : null;
+}
+admin.get('/sync',syncStatus);
+admin.put('/sync',syncAdmin);
 admin.get("/", async (c) => {
   const db = c.env.DB;
-  const [events, flags] = await db.batch<Record<string, unknown>>([
+  const [accounts, [events, flags, social]] = await Promise.all([
+    registeredCount(c.env.ADMIN_TOKEN!).catch(() => null),
+    db.batch<Record<string, unknown>>([
     db.prepare(
       `SELECT r.id+100 id,r.data,k.*,m.target IS NOT NULL hidden FROM rallies r LEFT JOIN moderation m ON m.kind='hide' AND m.target=r.id+100 LEFT JOIN rally_checks k ON k.event=r.id+100 ORDER BY r.id DESC`,
     ),
     db.prepare(
       `SELECT f.*,m.target IS NOT NULL done FROM flags f LEFT JOIN moderation m ON m.kind='resolve' AND m.target=f.id ORDER BY done,f.id DESC`,
     ),
+    db.prepare("SELECT COUNT(DISTINCT person) AS total FROM social_links WHERE person LIKE 'social:%'"),
+    ]),
   ]);
   return c.json({
+    memberCount: accounts === null ? null : accounts + Number(social.results[0].total),
     events: events.results.map((row) => {
       const d = JSON.parse(String(row.data));
       return {
@@ -63,7 +83,7 @@ admin.put("/", async (c) => {
     const absent = 'NOT EXISTS (SELECT 1 FROM rallies WHERE id=?1-100)';
     const [removed] = await db.batch([
       db.prepare('DELETE FROM rallies WHERE id=?-100 AND data=?').bind(b.id,raw),
-      ...['attendance','bookmarks','shifts','reports','ballots','slogans','stages','programs','rally_checks','parties'].map(table=>
+      ...['attendance','bookmarks','shifts','reports','ballots','slogans','stages','programs','rally_checks','rally_topics','parties'].map(table=>
         db.prepare(`DELETE FROM ${table} WHERE event=?1 AND ${absent}`).bind(b.id)),
       db.prepare(`DELETE FROM moderation WHERE kind='hide' AND target=?1 AND ${absent}`).bind(b.id),
       db.prepare(`DELETE FROM rally_covers WHERE id=?2 AND ${absent} AND NOT EXISTS(SELECT 1 FROM rallies WHERE json_extract(data,'$.cover')=?2)`).bind(b.id,rally.cover||null),

@@ -1,5 +1,6 @@
 import services from "./services";
 import {assist, discover} from './rallyAi';
+import {classify,topicText} from './classify';
 import { checkOf, police, signature } from "./police";
 import actions from "./board";
 import { Hono } from "hono";
@@ -25,6 +26,7 @@ export async function exists(db: D1Database, id: number, active = false) {
     .first());
 }
 api.post('/assist',assist);
+api.post('/classify',classify);
 api.post('/discover',discover);
 api.get('/avatar/:revision',async c=>{
   const person=c.get('person');
@@ -58,7 +60,7 @@ api.get("/", async (c) => {
   const [entries, parties, members, profiles] = await db.batch<Record<string, unknown>>([
     db
       .prepare(
-        "SELECT r.id+100 id,r.data,r.owner=? mine,k.signature,k.checked,k.result,k.confirmed FROM public_rallies r LEFT JOIN rally_checks k ON k.event=r.id+100 ORDER BY r.id DESC",
+        "SELECT r.id+100 id,r.data,r.owner=? mine,r.owner LIKE 'public:police:%' policeSchedule,t.content,t.topics,k.signature,k.checked,k.result,k.confirmed FROM public_rallies r LEFT JOIN rally_checks k ON k.event=r.id+100 LEFT JOIN rally_topics t ON t.event=r.id+100 ORDER BY r.id DESC",
       )
       .bind(me),
     db
@@ -79,6 +81,8 @@ api.get("/", async (c) => {
     ...(await board(db, me, new Set(entries.results.map((r) => Number(r.id))))),
     entries: entries.results.map((x) => ({
       id: x.id,
+      policeSchedule: !!x.policeSchedule,
+      aiTopics: x.content && x.content===topicText(JSON.parse(String(x.data))) ? JSON.parse(String(x.topics)) : undefined,
       mine: !!x.mine,
       check: checkOf(x, JSON.parse(String(x.data))),
       data: { ...blank, ...JSON.parse(String(x.data)) },

@@ -6,7 +6,7 @@ import {snapshot} from '../rallyAi';
 import { Result } from "./Support";
 import { Civic, MenuPanel, Account, Timeline, LinkTools } from "./Civic";
 import { Menu, Compass, UserRound, Sparkles, ArrowUp, LoaderCircle, ArrowUpRight } from "lucide-react";
-import { kst, slots, categories } from "../fields";
+import { kst, slots, topicChoices } from "../fields";
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { hostedMatches } from './recommend';
 import {
@@ -26,12 +26,15 @@ import {
   Ellipsis,
   ChevronDown,
   CalendarDays,
+  GraduationCap,
+  Drama,
   MapPin,
   Megaphone,
   X,
   ChevronRight,
 } from "lucide-react";
 import { type Rally } from "./events";
+import { scheduleTopics } from './scheduleTopics';
 import { LocateFixed } from "lucide-react";
 import { distanceText, meters, useNearby } from "./nearby";
 import Details from "./Details";
@@ -46,7 +49,7 @@ import { profile, scoped, request, formatDate, type Community } from "./communit
 import { Editor, Parties, Filing } from "./Manage";
 import { Admin } from "./Admin";
 import { readTab, writeTab } from "./workspace";
-const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "직접입력"],
+const cats = ["전체", ...topicChoices.slice(0,5), "직접입력", "공개일정", ...topicChoices.slice(5)],
   icons = [
     LayoutGrid,
     Landmark,
@@ -55,6 +58,9 @@ const cats = ["전체", "정치", "스포츠", "기업", "노동", "환경", "�
     HardHat,
     Leaf,
     Ellipsis,
+    CalendarDays,
+    GraduationCap,
+    Drama,
   ],
   pages = ["집회 찾기", "내 일정", "저장한 집회", "내 파티"];
 function Popup({
@@ -131,6 +137,7 @@ function Popup({
 }
 export default function Home() {
   const [mapView,setMapView]=useState(false);
+  const [topic,setTopic]=useState('');
   const [home,setHome]=useState(true),[phrase,type]=useState(''),[finding,wait]=useState(false);
   const [hits,results]=useState<Record<number,string>|null>(null),[fallback,warn]=useState(false);
   const searchId=useRef(0);
@@ -186,9 +193,11 @@ export default function Home() {
     try{localStorage.setItem('candlecollect-layout',next)}catch{/* 현재 탭에만 적용 */}
   }
   const all: Rally[] = [
-    ...data.entries.map(({ id, data: d, mine, check }) => ({
+    ...data.entries.map(({ id, data: d, mine, check, policeSchedule, aiTopics }) => ({
       check,
       ...d,
+      policeSchedule,
+      publicTopics: scheduleTopics(d, policeSchedule, aiTopics),
       mode: d.mode === "대중집회" ? "일반 집회" : d.mode,
       id,
       mine,
@@ -347,16 +356,17 @@ export default function Home() {
     Math.min(18, 2.5 * Math.log2(count(e) + 1)) +
     7 /
       (1 + Math.max(0, Date.parse(e.start + "+09:00") - Date.now()) / 86400000);
+  const publicTopics = [...new Set(all.flatMap(e=>e.publicTopics || []))].sort((a,b)=>a.localeCompare(b,'ko'));
   const list = home ? [] : all
     .filter(
       (e) =>
         (!hits||!!hits[e.id]) && (page === 0 || (page === 1 ? joined : saved).includes(e.id)) &&
         (!cat ||
-          (cat === 6
+          (cat === 7 ? !!e.publicTopics?.length && (!topic || e.publicTopics.includes(topic)) : e.publicTopics?.length ? cat !== 6 && e.publicTopics.includes(cats[cat]) : (cat === 6
             ? !custom.trim()
-              ? !categories.slice(0, 5).includes(e.cat)
+              ? !topicChoices.includes(e.cat)
               : e.cat.toLowerCase().replace(/\s/g,'').includes(custom.toLowerCase().replace(/\s/g,''))
-            : e.cat === cats[cat])) &&
+            : e.cat === cats[cat]))) &&
         Object.values(e)
           .join(" ")
           .replace(/[#\s]/g, "")
@@ -530,11 +540,13 @@ export default function Home() {
             </div>
           </div>
           <div className="cats">
-            {cats.map((v, i) => {
+            {[0,7,1,2,3,4,5,8,9,6].map(i => {
+              const v = cats[i];
               const Icon = icons[i];
               return (
                 <button key={v} aria-pressed={cat === i} onClick={() => {
                   C(i);
+                  setTopic('');
                   if(i===6) categoryInput.current?.focus();
                 }}>
                   <Icon size={17} />
@@ -543,6 +555,12 @@ export default function Home() {
               );
             })}
           </div>
+          {cat === 7 && publicTopics.length>0 && <label className="public-topic">주제·유형
+            <select value={topic} onChange={e=>setTopic(e.target.value)}>
+              <option value="">전체 공개일정</option>
+              {publicTopics.map(name=><option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>}
           {cat === 6 && (
             <label className="finder category-search">
               분야 직접입력
@@ -559,7 +577,7 @@ export default function Home() {
           )}
           <div className="heading">
             <h1>
-              {q||hits ? "검색 결과" : page ? pages[page] : "전체 집회"}{" "}
+              {q||hits ? "검색 결과" : page ? pages[page] : cat ? cats[cat] : "전체 집회"}{" "}
               <em>{list.length}</em>
             </h1>
 
@@ -625,12 +643,13 @@ export default function Home() {
                     <Cover source={e.cover} loading="lazy"/>
                   </button>
                   <span>
-                    {e.cat}
+                    {e.publicTopics?.length ? '공개일정' : e.cat}
                     {e.mine ? " · 주최" : ""}
                   </span>
                   {save(e.id)}
                 </div>
                 <div className="copy">
+                  {!!e.publicTopics?.length && <div className="schedule-topics">{e.publicTopics.join(' · ')}</div>}
                   {hits&&<p className="match-note"><Sparkles size={15}/>{hits[e.id]}</p>}
                   <div className="titleLine">
                     <button onClick={() => M(e.id)}>{e.title}</button>

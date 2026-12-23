@@ -6,6 +6,7 @@ export const categories = [
   "환경",
   "직접입력",
 ];
+export const topicChoices = [...categories.slice(0,-1),'청년·학생','강연·문화'];
 export const blank = {
   kind: "개인",
   mode: "일반 집회",
